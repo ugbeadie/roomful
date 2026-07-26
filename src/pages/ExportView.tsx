@@ -163,6 +163,80 @@ export default function ExportView() {
       </div>
 
       <div className="mx-auto max-w-3xl px-6 py-10 sm:px-10">
+        <div className="no-print mb-8 space-y-4">
+          <p className="rounded-lg bg-neutral-100 px-4 py-3 text-xs text-neutral-600">
+            <strong>Print / Save as PDF</strong> opens your browser's print
+            dialog — set Destination to <strong>Save as PDF</strong>, then Save.{" "}
+            <strong>Download CSV</strong> gives you a spreadsheet.
+          </p>
+
+          <section className="rounded-xl border border-neutral-300 p-5">
+            <h2 className="text-base font-medium">
+              Move this inventory to another device
+            </h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Nothing is stored on a server, so each device keeps its own copy.
+              A backup file carries everything — rooms, items and photos — to a
+              different phone or laptop.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                onClick={downloadBackup}
+                disabled={Boolean(busy)}
+                className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white transition hover:bg-neutral-700 disabled:opacity-40"
+              >
+                Download backup
+              </button>
+
+              <label
+                className={`rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition ${
+                  busy
+                    ? "opacity-40"
+                    : "cursor-pointer hover:border-neutral-500"
+                }`}
+              >
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  disabled={Boolean(busy)}
+                  onChange={onRestore}
+                  onClick={(e) => e.stopPropagation()}
+                  className="sr-only"
+                />
+                {mode === "replace"
+                  ? "Replace with backup"
+                  : "Restore from backup"}
+              </label>
+            </div>
+
+            <label className="mt-3 flex items-start gap-2 text-xs text-neutral-600">
+              <input
+                type="checkbox"
+                checked={mode === "replace"}
+                onChange={(e) =>
+                  setMode(e.target.checked ? "replace" : "merge")
+                }
+                className="mt-0.5"
+              />
+              <span>
+                Wipe this device first, then restore. Use this when moving an
+                inventory across and you want an exact copy.
+              </span>
+            </label>
+
+            {busy && <p className="mt-3 text-sm text-neutral-600">{busy}</p>}
+            {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
+            {problem && <p className="mt-3 text-sm text-red-600">{problem}</p>}
+
+            <p className="mt-4 text-xs text-neutral-500">
+              {mode === "replace"
+                ? "Everything currently on this device will be deleted before the backup is loaded."
+                : "Merging keeps what is already here. Rooms with the same name are combined rather than duplicated."}
+            </p>
+          </section>
+        </div>
+
         <header className="mb-8 border-b border-neutral-300 pb-4">
           <h1 className="text-2xl font-medium tracking-tight">
             Home contents inventory
@@ -224,75 +298,7 @@ export default function ExportView() {
           );
         })}
 
-        <p className="no-print mt-10 rounded-lg bg-neutral-100 px-4 py-3 text-xs text-neutral-600">
-          In the print dialog, set <strong>Destination</strong> to{" "}
-          <strong>Save as PDF</strong>, then Save. Turn on background graphics
-          if the photos come out blank.
-        </p>
-
-        <section className="no-print mt-6 rounded-xl border border-neutral-300 p-5">
-          <h2 className="text-base font-medium">
-            Move this inventory to another device
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            Nothing is stored on a server, so each device keeps its own copy. A
-            backup file carries everything — rooms, items and photos — to a
-            different phone or laptop.
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              onClick={downloadBackup}
-              disabled={Boolean(busy)}
-              className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white transition hover:bg-neutral-700 disabled:opacity-40"
-            >
-              Download backup
-            </button>
-
-            <label
-              className={`rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition ${
-                busy ? "opacity-40" : "cursor-pointer hover:border-neutral-500"
-              }`}
-            >
-              <input
-                type="file"
-                accept="application/json,.json"
-                disabled={Boolean(busy)}
-                onChange={onRestore}
-                onClick={(e) => e.stopPropagation()}
-                className="sr-only"
-              />
-              {mode === "replace"
-                ? "Replace with backup"
-                : "Restore from backup"}
-            </label>
-          </div>
-
-          <label className="mt-3 flex items-start gap-2 text-xs text-neutral-600">
-            <input
-              type="checkbox"
-              checked={mode === "replace"}
-              onChange={(e) => setMode(e.target.checked ? "replace" : "merge")}
-              className="mt-0.5"
-            />
-            <span>
-              Wipe this device first, then restore. Use this when moving an
-              inventory across and you want an exact copy.
-            </span>
-          </label>
-
-          {busy && <p className="mt-3 text-sm text-neutral-600">{busy}</p>}
-          {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
-          {problem && <p className="mt-3 text-sm text-red-600">{problem}</p>}
-
-          <p className="mt-4 text-xs text-neutral-500">
-            {mode === "replace"
-              ? "Everything currently on this device will be deleted before the backup is loaded."
-              : "Merging keeps what is already here. Rooms with the same name are combined rather than duplicated."}
-          </p>
-        </section>
-
-        <p className="mt-6 border-t border-neutral-300 pt-4 text-xs text-neutral-500">
+        <p className="mt-10 border-t border-neutral-300 pt-4 text-xs text-neutral-500">
           Compiled with Roomful. Values are owner estimates, not a professional
           valuation.
         </p>

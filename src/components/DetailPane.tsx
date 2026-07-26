@@ -11,7 +11,8 @@ type FieldProps = {
   value: string;
   placeholder?: string;
   type?: string;
-  onCommit: (next: string) => void;
+  onChange: (next: string) => void;
+  onEnter: () => void;
 };
 
 function Field({
@@ -19,20 +20,18 @@ function Field({
   value,
   placeholder,
   type = "text",
-  onCommit,
+  onChange,
+  onEnter,
 }: FieldProps) {
-  const [draft, setDraft] = useState(value);
-
   return (
     <label className="mb-4 block">
       <span className="mb-1.5 block text-xs text-muted">{label}</span>
       <input
         type={type}
-        value={draft}
+        value={value}
         placeholder={placeholder}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => onCommit(draft)}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && onEnter()}
         className="w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted focus:border-accent"
       />
     </label>
@@ -51,8 +50,32 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
   const replacePhoto = useStore((s) => s.replacePhoto);
   const isDesktop = useIsDesktop();
 
+  const [name, setName] = useState(item.name);
+  const [value, setValue] = useState(String(item.valueNaira));
+  const [serial, setSerial] = useState(item.serial ?? "");
+  const [purchaseDate, setPurchaseDate] = useState(item.purchaseDate ?? "");
+
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+
+  const dirty =
+    name.trim() !== item.name ||
+    parseNaira(value) !== item.valueNaira ||
+    (serial.trim() || undefined) !== item.serial ||
+    (purchaseDate || undefined) !== item.purchaseDate;
+
+  async function save() {
+    if (!name.trim() || !dirty) return;
+    await updateItem(item.id, {
+      name: name.trim(),
+      valueNaira: parseNaira(value),
+      serial: serial.trim() || undefined,
+      purchaseDate: purchaseDate || undefined,
+    });
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2000);
+  }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -97,7 +120,7 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
           <input
             type="file"
             accept="image/*"
-            capture="environment"
+            {...(isDesktop ? {} : { capture: "environment" as const })}
             disabled={busy}
             onChange={onFile}
             onClick={(e) => e.stopPropagation()}
@@ -112,48 +135,54 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
             {busy
               ? "Processing…"
               : item.photoId
-                ? "Replace photo"
-                : "Add photo"}
+                ? isDesktop
+                  ? "Choose a different photo"
+                  : "Replace photo"
+                : isDesktop
+                  ? "Choose a photo"
+                  : "Add photo"}
           </span>
         </label>
 
-        <Field
-          label="Item"
-          value={item.name}
-          onCommit={(v) => v.trim() && updateItem(item.id, { name: v.trim() })}
-        />
-        <Field
-          label="Value"
-          value={String(item.valueNaira)}
-          onCommit={(v) => updateItem(item.id, { valueNaira: parseNaira(v) })}
-        />
+        <Field label="Item" value={name} onChange={setName} onEnter={save} />
+        <Field label="Value" value={value} onChange={setValue} onEnter={save} />
         <Field
           label="Serial"
-          value={item.serial ?? ""}
+          value={serial}
           placeholder="DCD771C2"
-          onCommit={(v) =>
-            updateItem(item.id, { serial: v.trim() || undefined })
-          }
+          onChange={setSerial}
+          onEnter={save}
         />
         <Field
           label="Purchased"
           type="date"
-          value={item.purchaseDate ?? ""}
-          onCommit={(v) =>
-            updateItem(item.id, { purchaseDate: v || undefined })
-          }
+          value={purchaseDate}
+          onChange={setPurchaseDate}
+          onEnter={save}
         />
       </div>
 
-      <div className="mt-4 border-t border-line pt-4">
+      <div className="flex flex-col items-center mt-4 space-y-3 border-t border-line pt-4">
+        <button
+          onClick={save}
+          disabled={!dirty || !name.trim()}
+          className={`w-full rounded-xl py-3 text-sm font-medium transition ${
+            justSaved
+              ? "bg-green-700 text-white"
+              : "bg-accent text-white hover:bg-accent-deep disabled:opacity-40"
+          }`}
+        >
+          {justSaved ? "Saved" : dirty ? "Save changes" : "No changes"}
+        </button>
+
         {confirming ? (
-          <div className="flex gap-2">
+          <div className="flex justify-center gap-2">
             <button
               onClick={async () => {
                 await removeItem(item.id);
                 onDeleted?.();
               }}
-              className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-medium text-white transition hover:bg-red-500"
+              className="flex-1  rounded-xl bg-red-600 py-2.5 text-sm font-medium text-white transition hover:bg-red-500"
             >
               Delete for good
             </button>

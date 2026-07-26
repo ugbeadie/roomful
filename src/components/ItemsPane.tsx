@@ -14,16 +14,22 @@ type Props = {
   onDeleteRoom: () => void;
 };
 
-function CameraIcon({ className = "h-5 w-5" }: { className?: string }) {
+function FileIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className}>
       <path
-        d="M4 8h3l1.5-2h7L17 8h3v11H4z"
+        d="M12 4v11m0-11l-4 4m4-4l4 4"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.7"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="13" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -162,7 +168,7 @@ export function ItemsPane({
           aria-label="Add item"
           className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/40 active:bg-accent-deep"
         >
-          <CameraIcon className="h-6 w-6" />
+          <FileIcon className="h-6 w-6" />
         </button>
       </div>
     );
@@ -239,7 +245,7 @@ export function ItemsPane({
         onClick={onCapture}
         className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-medium text-white transition hover:bg-accent-deep"
       >
-        <CameraIcon className="h-4 w-4" />
+        <FileIcon className="h-4 w-4" />
         Add item
       </button>
     </div>
