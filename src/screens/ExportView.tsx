@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { createBackup, restoreBackup } from "../lib/backup";
 import { formatNaira } from "../lib/money";
 import { usePhotoUrl } from "../lib/usePhotoUrl";
 import { grandTotal, itemsInRoom, useStore } from "../lib/store";
@@ -39,6 +40,10 @@ export default function ExportView() {
   const items = useStore((s) => s.items);
   const loaded = useStore((s) => s.loaded);
 
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -70,16 +75,61 @@ export default function ExportView() {
     );
   }
 
+  async function downloadBackup() {
+    setProblem(null);
+    setNotice(null);
+    setBusy("Packing photos…");
+    try {
+      const blob = await createBackup((done, total) =>
+        setBusy(total ? `Packing photo ${done} of ${total}…` : "Packing…"),
+      );
+      download(
+        blob,
+        `roomful-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      );
+      setNotice(`Backup saved · ${(blob.size / 1024 / 1024).toFixed(1)} MB`);
+    } catch (err) {
+      setProblem(
+        err instanceof Error ? err.message : "Could not create that backup",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onRestore(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setProblem(null);
+    setNotice(null);
+    setBusy("Restoring…");
+    try {
+      const result = await restoreBackup(file);
+      await load();
+      setNotice(
+        `Restored ${result.rooms} rooms, ${result.items} items and ${result.photos} photos.`,
+      );
+    } catch (err) {
+      setProblem(
+        err instanceof Error ? err.message : "Could not read that backup",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (!loaded) {
     return (
-      <div className="grid h-full place-items-center text-sm text-muted">
+      <div className="fixed inset-0 grid place-items-center bg-white text-sm text-neutral-500">
         Loading…
       </div>
     );
   }
 
   return (
-    <div className="min-h-full bg-white text-black">
+    <div className="fixed inset-0 overflow-y-auto bg-white text-black print:static print:overflow-visible">
       <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 py-3">
         <button
           onClick={() => navigate(-1)}
@@ -159,11 +209,57 @@ export default function ExportView() {
           );
         })}
 
-        <p className="no-print mt-10 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">
+        <p className="no-print mt-10 rounded-lg bg-neutral-100 px-4 py-3 text-xs text-neutral-600">
           In the print dialog, set <strong>Destination</strong> to{" "}
           <strong>Save as PDF</strong>, then Save. Turn on background graphics
           if the photos come out blank.
         </p>
+
+        <section className="no-print mt-6 rounded-xl border border-neutral-300 p-5">
+          <h2 className="text-base font-medium">
+            Move this inventory to another device
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Nothing is stored on a server, so each device keeps its own copy. A
+            backup file carries everything — rooms, items and photos — to a
+            different phone or laptop.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              onClick={downloadBackup}
+              disabled={Boolean(busy)}
+              className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white transition hover:bg-neutral-700 disabled:opacity-40"
+            >
+              Download backup
+            </button>
+
+            <label
+              className={`rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition ${
+                busy ? "opacity-40" : "cursor-pointer hover:border-neutral-500"
+              }`}
+            >
+              <input
+                type="file"
+                accept="application/json,.json"
+                disabled={Boolean(busy)}
+                onChange={onRestore}
+                onClick={(e) => e.stopPropagation()}
+                className="sr-only"
+              />
+              Restore from backup
+            </label>
+          </div>
+
+          {busy && <p className="mt-3 text-sm text-neutral-600">{busy}</p>}
+          {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
+          {problem && <p className="mt-3 text-sm text-red-600">{problem}</p>}
+
+          <p className="mt-4 text-xs text-neutral-500">
+            Restoring adds to what is already here and overwrites anything with
+            a matching id. It never deletes.
+          </p>
+        </section>
 
         <p className="mt-6 border-t border-neutral-300 pt-4 text-xs text-neutral-500">
           Compiled with Roomful. Values are owner estimates, not a professional
