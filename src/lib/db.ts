@@ -100,6 +100,15 @@ export const store = {
     await tx.done;
   },
 
+  async clearAll() {
+    const database = await db();
+    const tx = database.transaction(["rooms", "items", "photos"], "readwrite");
+    await tx.objectStore("rooms").clear();
+    await tx.objectStore("items").clear();
+    await tx.objectStore("photos").clear();
+    await tx.done;
+  },
+
   async usage() {
     if (!navigator.storage?.estimate) return null;
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createBackup, restoreBackup } from "../lib/backup";
+import { createBackup, restoreBackup, type RestoreMode } from "../lib/backup";
 import { formatNaira } from "../lib/money";
 import { usePhotoUrl } from "../lib/usePhotoUrl";
 import { grandTotal, itemsInRoom, useStore } from "../lib/store";
@@ -43,12 +43,17 @@ export default function ExportView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [mode, setMode] = useState<RestoreMode>("merge");
 
   useEffect(() => {
     load();
   }, [load]);
 
   const today = new Date().toLocaleDateString("en-GB", { dateStyle: "long" });
+  const filledRooms = rooms.filter(
+    (room) => itemsInRoom(items, room.id).length > 0,
+  );
+  const emptyCount = rooms.length - filledRooms.length;
 
   function downloadCsv() {
     const rows: string[][] = [
@@ -106,10 +111,13 @@ export default function ExportView() {
     setNotice(null);
     setBusy("Restoring…");
     try {
-      const result = await restoreBackup(file);
+      const result = await restoreBackup(file, mode);
       await load();
       setNotice(
-        `Restored ${result.rooms} rooms, ${result.items} items and ${result.photos} photos.`,
+        `Restored ${result.items} items and ${result.photos} photos into ${result.rooms} rooms` +
+          (result.mergedRooms
+            ? ` · ${result.mergedRooms} matched a room already here by name.`
+            : "."),
       );
     } catch (err) {
       setProblem(
@@ -161,8 +169,15 @@ export default function ExportView() {
           </h1>
           <p className="mt-1 text-sm text-neutral-600">
             {items.length} {items.length === 1 ? "item" : "items"} across{" "}
-            {rooms.length} {rooms.length === 1 ? "room" : "rooms"} · prepared{" "}
-            {today}
+            {filledRooms.length} {filledRooms.length === 1 ? "room" : "rooms"} ·
+            prepared {today}
+            {emptyCount > 0 && (
+              <span className="no-print">
+                {" "}
+                · {emptyCount} empty {emptyCount === 1 ? "room" : "rooms"} not
+                listed
+              </span>
+            )}
           </p>
           <p className="mt-3 text-3xl font-medium">
             {formatNaira(grandTotal(items))}
@@ -225,7 +240,7 @@ export default function ExportView() {
             different phone or laptop.
           </p>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               onClick={downloadBackup}
               disabled={Boolean(busy)}
@@ -247,17 +262,33 @@ export default function ExportView() {
                 onClick={(e) => e.stopPropagation()}
                 className="sr-only"
               />
-              Restore from backup
+              {mode === "replace"
+                ? "Replace with backup"
+                : "Restore from backup"}
             </label>
           </div>
+
+          <label className="mt-3 flex items-start gap-2 text-xs text-neutral-600">
+            <input
+              type="checkbox"
+              checked={mode === "replace"}
+              onChange={(e) => setMode(e.target.checked ? "replace" : "merge")}
+              className="mt-0.5"
+            />
+            <span>
+              Wipe this device first, then restore. Use this when moving an
+              inventory across and you want an exact copy.
+            </span>
+          </label>
 
           {busy && <p className="mt-3 text-sm text-neutral-600">{busy}</p>}
           {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
           {problem && <p className="mt-3 text-sm text-red-600">{problem}</p>}
 
           <p className="mt-4 text-xs text-neutral-500">
-            Restoring adds to what is already here and overwrites anything with
-            a matching id. It never deletes.
+            {mode === "replace"
+              ? "Everything currently on this device will be deleted before the backup is loaded."
+              : "Merging keeps what is already here. Rooms with the same name are combined rather than duplicated."}
           </p>
         </section>
 

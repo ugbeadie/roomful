@@ -36,6 +36,11 @@ export function usePhotoUrl(photoId?: string): string | undefined {
   return url;
 }
 
+export function releaseAllPhotoUrls() {
+  for (const url of urls.values()) URL.revokeObjectURL(url);
+  urls.clear();
+}
+
 export function releasePhotoUrl(photoId: string) {
   const url = urls.get(photoId);
   if (!url) return;
