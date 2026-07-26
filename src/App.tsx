@@ -4,6 +4,7 @@ import { RoomsPane } from "./components/RoomsPane";
 import { ItemsPane } from "./components/ItemsPane";
 import { DetailPane } from "./components/DetailPane";
 import { CaptureSheet } from "./components/CaptureSheet";
+import { EmptyState } from "./components/EmptyState";
 import { useIsDesktop } from "./lib/useMediaQuery";
 import { itemsInRoom, useStore } from "./lib/store";
 
@@ -19,6 +20,7 @@ export default function App() {
   const removeRoom = useStore((s) => s.removeRoom);
 
   const [capturing, setCapturing] = useState(false);
+  const [startWithRoom, setStartWithRoom] = useState(false);
 
   useEffect(() => {
     load();
@@ -34,6 +36,14 @@ export default function App() {
     return (
       <div className="grid h-full place-items-center text-sm text-muted">
         Loading…
+      </div>
+    );
+  }
+
+  if (rooms.length === 0) {
+    return (
+      <div className="h-full">
+        <EmptyState onCreated={(id) => navigate(`/r/${id}`)} />
       </div>
     );
   }

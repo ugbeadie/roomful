@@ -152,7 +152,7 @@ export function RoomsPane({
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line py-3 text-sm font-medium text-white/90 active:bg-panel"
           >
             <ExportIcon />
-            Export/Import
+            Export / import
           </button>
           <button
             onClick={() => setAdding(true)}
@@ -168,7 +168,7 @@ export function RoomsPane({
 
   return (
     <div className="flex h-full flex-col">
-      <p className="px-1 pb-2 text-xs tracking-wide text-muted uppercase">
+      <p className="px-1 pb-2 text-xs uppercase tracking-wide text-muted">
         Rooms
       </p>
 
@@ -222,7 +222,7 @@ export function RoomsPane({
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm text-white/80 transition hover:border-muted hover:text-white"
         >
           <ExportIcon />
-          Export/Import
+          Export / import
         </button>
       </div>
     </div>
