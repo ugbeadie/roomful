@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Item, Photo, Room } from "../types";
+import type { Item, Photo, Room } from "./types";
 
 interface RoomfulDB extends DBSchema {
   rooms: { key: string; value: Room };
