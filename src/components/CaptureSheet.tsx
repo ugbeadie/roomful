@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from "react";
+import { compressImage } from "../lib/image";
+import { parseNaira } from "../lib/money";
+import { useStore } from "../lib/store";
+import type { Photo, Room } from "../lib/types";
+
+type Props = {
+  room: Room;
+  onClose: () => void;
+};
+
+export function CaptureSheet({ room, onClose }: Props) {
+  const addItem = useStore((s) => s.addItem);
+  const error = useStore((s) => s.error);
+  const clearError = useStore((s) => s.clearError);
+
+  const fileRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(0);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setBusy(true);
+    clearError();
+    try {
+      const compressed = await compressImage(file);
+      setPhoto(compressed);
+      setPreview((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return URL.createObjectURL(compressed.blob);
+      });
+      nameRef.current?.focus();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!name.trim()) return;
+
+    await addItem({
+      roomId: room.id,
+      name,
+      valueNaira: parseNaira(value),
+      photo: photo ?? undefined,
+    });
+
+    if (useStore.getState().error) return;
+
+    setPhoto(null);
+    setPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return null;
+    });
+    setName("");
+    setValue("");
+    setSaved((n) => n + 1);
+    fileRef.current?.click();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center">
+      <div className="max-h-full w-full overflow-y-auto rounded-t-2xl bg-panel p-5 sm:max-w-md sm:rounded-2xl">
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 className="truncate text-lg font-medium">
+            Add to {room.name.toLowerCase()}
+          </h2>
+          <button
+            onClick={onClose}
+            className="shrink-0 text-sm text-muted transition hover:text-white"
+          >
+            Done{saved > 0 ? ` · ${saved} added` : ""}
+          </button>
+        </div>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={onFile}
+          className="sr-only"
+        />
+
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          className="mb-4 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-line bg-page text-muted transition hover:border-muted disabled:opacity-50"
+        >
+          {preview ? (
+            <img src={preview} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <>
+              <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8">
+                <path
+                  d="M4 8h3l1.5-2h7L17 8h3v11H4z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <circle
+                  cx="12"
+                  cy="13"
+                  r="3.4"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
+              <span className="text-xs">
+                {busy ? "Processing…" : "Tap to photograph"}
+              </span>
+            </>
+          )}
+        </button>
+
+        <label className="mb-3 block">
+          <span className="mb-1 block text-xs text-muted">Item</span>
+          <input
+            ref={nameRef}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="DeWalt drill"
+            className="w-full rounded-lg border border-line bg-page px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
+          />
+        </label>
+
+        <label className="mb-3 block">
+          <span className="mb-1 block text-xs text-muted">Value</span>
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+            inputMode="numeric"
+            placeholder="180000"
+            className="w-full rounded-lg border border-line bg-page px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
+          />
+        </label>
+
+        <p className="mb-4 text-xs text-muted">
+          Serial and receipt date can wait — add them later on a laptop.
+        </p>
+
+        {error && (
+          <p className="mb-3 rounded-lg bg-red-950 px-3 py-2 text-xs text-red-200">
+            {error}
+          </p>
+        )}
+
+        <button
+          onClick={save}
+          disabled={!name.trim() || busy}
+          className="w-full rounded-lg bg-accent py-3 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
+        >
+          Save and add next
+        </button>
+      </div>
+    </div>
+  );
+}

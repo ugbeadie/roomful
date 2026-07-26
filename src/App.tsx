@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { RoomsPane } from "./components/RoomsPane";
 import { ItemsPane } from "./components/ItemsPane";
 import { DetailPane } from "./components/DetailPane";
+import { CaptureSheet } from "./components/CaptureSheet";
 import { itemsInRoom, useStore } from "./lib/store";
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
 
   const [activeRoomId, setActiveRoomId] = useState<string>();
   const [activeItemId, setActiveItemId] = useState<string>();
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
     load();
@@ -42,7 +44,7 @@ export default function App() {
             items={itemsInRoom(items, room.id)}
             activeItemId={activeItemId}
             onSelect={setActiveItemId}
-            onCapture={() => alert("Capture comes next")}
+            onCapture={() => setCapturing(true)}
           />
         ) : (
           <p className="text-sm text-muted">Pick a room.</p>
@@ -62,6 +64,10 @@ export default function App() {
           </p>
         )}
       </div>
+
+      {capturing && room && (
+        <CaptureSheet room={room} onClose={() => setCapturing(false)} />
+      )}
     </div>
   );
 }

@@ -24,11 +24,16 @@ export function RoomsPane({
 
   async function commit() {
     const name = draft.trim();
+    if (!name) return;
     setDraft("");
     setAdding(false);
-    if (!name) return;
     const room = await addRoom(name);
     onSelect(room.id);
+  }
+
+  function cancel() {
+    setDraft("");
+    setAdding(false);
   }
 
   return (
@@ -64,21 +69,30 @@ export function RoomsPane({
         })}
 
         {adding ? (
-          <input
-            autoFocus
-            value={draft}
-            placeholder="Room name"
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-              if (e.key === "Escape") {
-                setDraft("");
-                setAdding(false);
-              }
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
             }}
-            className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent"
-          />
+            className="mt-1 flex gap-1.5"
+          >
+            <input
+              autoFocus
+              value={draft}
+              placeholder="Room name"
+              enterKeyHint="done"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && cancel()}
+              className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-2 text-sm outline-none placeholder:text-muted focus:border-accent"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              className="shrink-0 rounded-lg bg-accent px-3 text-sm font-medium text-white disabled:opacity-40"
+            >
+              Add
+            </button>
+          </form>
         ) : (
           <button
             onClick={() => setAdding(true)}
