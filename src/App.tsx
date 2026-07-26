@@ -47,7 +47,7 @@ export default function App() {
       items={items}
       activeRoomId={roomId}
       onSelect={(id) => navigate(`/r/${id}`)}
-      onExport={() => alert("Export comes later")}
+      onExport={() => navigate("/export")}
     />
   );
 

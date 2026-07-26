@@ -28,3 +28,30 @@ body {
     "Segoe UI",
     sans-serif;
 }
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    background: white;
+    color: black;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-row {
+    break-inside: avoid;
+  }
+
+  img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}
