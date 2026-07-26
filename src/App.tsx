@@ -16,6 +16,7 @@ export default function App() {
   const rooms = useStore((s) => s.rooms);
   const items = useStore((s) => s.items);
   const loaded = useStore((s) => s.loaded);
+  const removeRoom = useStore((s) => s.removeRoom);
 
   const [capturing, setCapturing] = useState(false);
 
@@ -58,6 +59,10 @@ export default function App() {
       onSelect={(id) => navigate(`/r/${room.id}/${id}`)}
       onCapture={() => setCapturing(true)}
       onBack={isDesktop ? undefined : () => navigate("/")}
+      onDeleteRoom={async () => {
+        await removeRoom(room.id);
+        navigate("/", { replace: true });
+      }}
     />
   ) : null;
 

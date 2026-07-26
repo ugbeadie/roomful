@@ -23,6 +23,7 @@ export function CaptureSheet({ room, onClose }: Props) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -42,6 +43,7 @@ export function CaptureSheet({ room, onClose }: Props) {
     if (!file) return;
 
     setBusy(true);
+    setFailure(null);
     clearError();
     try {
       const compressed = await compressImage(file);
@@ -51,6 +53,10 @@ export function CaptureSheet({ room, onClose }: Props) {
         return URL.createObjectURL(compressed.blob);
       });
       nameRef.current?.focus();
+    } catch (err) {
+      setFailure(
+        err instanceof Error ? err.message : "Could not read that photo",
+      );
     } finally {
       setBusy(false);
     }
@@ -76,7 +82,6 @@ export function CaptureSheet({ room, onClose }: Props) {
     setName("");
     setValue("");
     setSaved((n) => n + 1);
-    fileRef.current?.click();
   }
 
   return (
@@ -95,6 +100,7 @@ export function CaptureSheet({ room, onClose }: Props) {
         </div>
 
         <input
+          id="roomful-capture"
           ref={fileRef}
           type="file"
           accept="image/*"
@@ -163,24 +169,37 @@ export function CaptureSheet({ room, onClose }: Props) {
             />
           </label>
 
-          <p className="text-xs text-muted text-center">
-            Serial, receipt date — optional
-          </p>
+          <p className="text-xs text-muted">Serial, receipt date — optional</p>
 
-          {error && (
+          {(failure ?? error) && (
             <p className="mt-4 rounded-xl bg-red-950 px-3.5 py-2.5 text-xs text-red-200">
-              {error}
+              {failure ?? error}
             </p>
           )}
         </div>
 
-        <button
-          onClick={save}
-          disabled={!name.trim() || busy}
-          className="mt-5 w-full rounded-xl bg-accent py-3.5 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
-        >
-          Save and add next
-        </button>
+        <div className="mt-5 flex gap-2.5">
+          <button
+            onClick={save}
+            disabled={!name.trim() || busy}
+            className="shrink-0 rounded-xl border border-line px-5 py-3.5 text-sm font-medium text-white/90 transition hover:border-muted disabled:opacity-40"
+          >
+            Save
+          </button>
+
+          <label
+            htmlFor={name.trim() && !busy ? "roomful-capture" : undefined}
+            onClick={() => name.trim() && !busy && void save()}
+            aria-disabled={!name.trim() || busy}
+            className={`flex-1 rounded-xl bg-accent py-3.5 text-center text-sm font-medium text-white transition ${
+              name.trim() && !busy
+                ? "cursor-pointer hover:bg-accent-deep"
+                : "opacity-40"
+            }`}
+          >
+            Save and photograph next
+          </label>
+        </div>
       </div>
     </div>
   );

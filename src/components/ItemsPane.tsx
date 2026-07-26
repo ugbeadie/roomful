@@ -11,6 +11,7 @@ type Props = {
   onSelect: (itemId: string) => void;
   onCapture: () => void;
   onBack?: () => void;
+  onDeleteRoom: () => void;
 };
 
 function CameraIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -34,9 +35,11 @@ export function ItemsPane({
   onSelect,
   onCapture,
   onBack,
+  onDeleteRoom,
 }: Props) {
   const isDesktop = useIsDesktop();
   const [query, setQuery] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -77,6 +80,39 @@ export function ItemsPane({
     </div>
   );
 
+  const deleteRoom = confirming ? (
+    <div className="flex shrink-0 items-center gap-2">
+      <button
+        onClick={onDeleteRoom}
+        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white"
+      >
+        Delete room
+      </button>
+      <button
+        onClick={() => setConfirming(false)}
+        className="rounded-lg border border-line px-3 py-1.5 text-xs text-white/80"
+      >
+        Keep
+      </button>
+    </div>
+  ) : (
+    <button
+      onClick={() => setConfirming(true)}
+      aria-label={`Delete ${room.name}`}
+      className="shrink-0 rounded-lg p-2 text-muted transition hover:text-red-400"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+        <path
+          d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+
   const empty = (
     <p className="py-12 text-center text-sm text-muted">
       {items.length === 0
@@ -88,7 +124,10 @@ export function ItemsPane({
   if (!isDesktop) {
     return (
       <div className="flex h-full flex-col">
-        {heading}
+        <div className="flex items-start justify-between gap-3">
+          {heading}
+          {deleteRoom}
+        </div>
 
         <div className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto px-1 pb-24">
           {visible.length === 0 ? (
@@ -161,6 +200,8 @@ export function ItemsPane({
             className="w-32 rounded-lg border border-line bg-transparent py-1.5 pl-8 pr-2 text-sm outline-none transition placeholder:text-muted focus:w-48 focus:border-accent"
           />
         </div>
+
+        {deleteRoom}
       </div>
 
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">

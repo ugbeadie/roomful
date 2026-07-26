@@ -76,6 +76,10 @@ export const store = {
     return (await db()).get("photos", id);
   },
 
+  async deletePhoto(id: string) {
+    return (await db()).delete("photos", id);
+  },
+
   async deleteItem(item: Item) {
     const database = await db();
     const tx = database.transaction(["items", "photos"], "readwrite");

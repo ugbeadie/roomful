@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { store as db } from "./db";
-import type { Item, Photo, Room } from "./types";
 import { releasePhotoUrl } from "./usePhotoUrl";
 import { newId } from "./id";
+import type { Item, Photo, Room } from "./types";
 
 type State = {
   rooms: Room[];
@@ -22,6 +22,7 @@ type Actions = {
     photo?: Photo;
   }) => Promise<void>;
   updateItem: (id: string, patch: Partial<Item>) => Promise<void>;
+  replacePhoto: (itemId: string, photo: Photo) => Promise<void>;
   removeItem: (id: string) => Promise<void>;
   clearError: () => void;
 };
@@ -86,6 +87,28 @@ export const useStore = create<State & Actions>((set, get) => ({
     const next = { ...current, ...patch, updatedAt: Date.now() };
     await db.putItem(next);
     set({ items: get().items.map((i) => (i.id === id ? next : i)) });
+  },
+
+  async replacePhoto(itemId, photo) {
+    const item = get().items.find((i) => i.id === itemId);
+    if (!item) return;
+    const previousPhotoId = item.photoId;
+
+    try {
+      await db.putPhoto(photo);
+      const next = { ...item, photoId: photo.id, updatedAt: Date.now() };
+      await db.putItem(next);
+      set({ items: get().items.map((i) => (i.id === itemId ? next : i)) });
+
+      if (previousPhotoId) {
+        await db.deletePhoto(previousPhotoId);
+        releasePhotoUrl(previousPhotoId);
+      }
+    } catch (err) {
+      set({
+        error: err instanceof Error ? err.message : "Could not save that photo",
+      });
+    }
   },
 
   async removeItem(id) {

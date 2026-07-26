@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Thumb } from "./Thumb";
+import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
 import { useStore } from "../lib/store";
 import { useIsDesktop } from "../lib/useMediaQuery";
@@ -47,8 +48,26 @@ type Props = {
 export function DetailPane({ item, onClose, onDeleted }: Props) {
   const updateItem = useStore((s) => s.updateItem);
   const removeItem = useStore((s) => s.removeItem);
+  const replacePhoto = useStore((s) => s.replacePhoto);
   const isDesktop = useIsDesktop();
+
+  const fileRef = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setBusy(true);
+    try {
+      const compressed = await compressImage(file);
+      await replacePhoto(item.id, compressed);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -71,11 +90,33 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <Thumb
-          photoId={item.photoId}
-          alt={item.name}
-          className={`mb-5 w-full rounded-2xl ${isDesktop ? "aspect-[4/3]" : "aspect-square"}`}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={onFile}
+          className="sr-only"
         />
+
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          className="relative mb-5 block w-full overflow-hidden rounded-2xl disabled:opacity-50"
+        >
+          <Thumb
+            photoId={item.photoId}
+            alt={item.name}
+            className={`w-full ${isDesktop ? "aspect-[4/3]" : "aspect-square"}`}
+          />
+          <span className="absolute inset-x-0 bottom-0 bg-black/60 py-2 text-center text-xs text-white/90">
+            {busy
+              ? "Processing…"
+              : item.photoId
+                ? "Replace photo"
+                : "Add photo"}
+          </span>
+        </button>
 
         <Field
           label="Item"
