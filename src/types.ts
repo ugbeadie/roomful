@@ -9,7 +9,7 @@ export type Item = {
   id: string;
   roomId: string;
   name: string;
-  valueCents: number;
+  valueNaira: number;
   photoId?: string;
   serial?: string;
   purchaseDate?: string;
