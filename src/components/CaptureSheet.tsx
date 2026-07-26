@@ -80,17 +80,17 @@ export function CaptureSheet({ room, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center">
-      <div className="max-h-full w-full overflow-y-auto rounded-t-2xl bg-panel p-5 sm:max-w-md sm:rounded-2xl">
-        <div className="mb-4 flex items-baseline justify-between gap-3">
-          <h2 className="truncate text-lg font-medium">
+    <div className="fixed inset-0 z-50 flex bg-black/70 sm:items-center sm:justify-center">
+      <div className="flex h-full w-full flex-col bg-page px-5 pb-6 pt-6 sm:h-auto sm:max-w-md sm:rounded-2xl sm:bg-panel sm:p-6">
+        <div className="mb-5 flex items-baseline justify-between gap-3">
+          <h2 className="truncate text-2xl font-medium tracking-tight">
             Add to {room.name.toLowerCase()}
           </h2>
           <button
             onClick={onClose}
             className="shrink-0 text-sm text-muted transition hover:text-white"
           >
-            Done{saved > 0 ? ` · ${saved} added` : ""}
+            Done{saved > 0 ? ` · ${saved}` : ""}
           </button>
         </div>
 
@@ -103,74 +103,81 @@ export function CaptureSheet({ room, onClose }: Props) {
           className="sr-only"
         />
 
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={busy}
-          className="mb-4 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-line bg-page text-muted transition hover:border-muted disabled:opacity-50"
-        >
-          {preview ? (
-            <img src={preview} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <>
-              <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8">
-                <path
-                  d="M4 8h3l1.5-2h7L17 8h3v11H4z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                />
-                <circle
-                  cx="12"
-                  cy="13"
-                  r="3.4"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-              <span className="text-xs">
-                {busy ? "Processing…" : "Tap to photograph"}
-              </span>
-            </>
-          )}
-        </button>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="mb-5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-panel text-muted transition hover:border-muted disabled:opacity-50 sm:bg-page"
+          >
+            {preview ? (
+              <img
+                src={preview}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
+                  <path
+                    d="M4 8h3l1.5-2h7L17 8h3v11H4z"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    cx="12"
+                    cy="13"
+                    r="3.4"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                </svg>
+                <span className="text-xs">
+                  {busy ? "Processing…" : "Tap to photograph"}
+                </span>
+              </>
+            )}
+          </button>
 
-        <label className="mb-3 block">
-          <span className="mb-1 block text-xs text-muted">Item</span>
-          <input
-            ref={nameRef}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="DeWalt drill"
-            className="w-full rounded-lg border border-line bg-page px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
-          />
-        </label>
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-xs text-muted">Item</span>
+            <input
+              ref={nameRef}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="DeWalt drill"
+              className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
+            />
+          </label>
 
-        <label className="mb-3 block">
-          <span className="mb-1 block text-xs text-muted">Value</span>
-          <input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && save()}
-            inputMode="numeric"
-            placeholder="180000"
-            className="w-full rounded-lg border border-line bg-page px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
-          />
-        </label>
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-xs text-muted">Value</span>
+            <input
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+              inputMode="numeric"
+              enterKeyHint="done"
+              placeholder="180000"
+              className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
+            />
+          </label>
 
-        <p className="mb-4 text-xs text-muted">
-          Serial and receipt date can wait — add them later on a laptop.
-        </p>
-
-        {error && (
-          <p className="mb-3 rounded-lg bg-red-950 px-3 py-2 text-xs text-red-200">
-            {error}
+          <p className="text-xs text-muted text-center">
+            Serial, receipt date — optional
           </p>
-        )}
+
+          {error && (
+            <p className="mt-4 rounded-xl bg-red-950 px-3.5 py-2.5 text-xs text-red-200">
+              {error}
+            </p>
+          )}
+        </div>
 
         <button
           onClick={save}
           disabled={!name.trim() || busy}
-          className="w-full rounded-lg bg-accent py-3 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
+          className="mt-5 w-full rounded-xl bg-accent py-3.5 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
         >
           Save and add next
         </button>

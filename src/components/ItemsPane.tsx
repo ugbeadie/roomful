@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Thumb } from "./Thumb";
 import { formatNaira } from "../lib/money";
+import { useIsDesktop } from "../lib/useMediaQuery";
 import type { Item, Room } from "../lib/types";
 
 type Props = {
@@ -12,6 +13,20 @@ type Props = {
   onBack?: () => void;
 };
 
+function CameraIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path
+        d="M4 8h3l1.5-2h7L17 8h3v11H4z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="13" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
 export function ItemsPane({
   room,
   items,
@@ -20,6 +35,7 @@ export function ItemsPane({
   onCapture,
   onBack,
 }: Props) {
+  const isDesktop = useIsDesktop();
   const [query, setQuery] = useState("");
 
   const visible = useMemo(() => {
@@ -29,34 +45,94 @@ export function ItemsPane({
 
   const subtotal = items.reduce((sum, i) => sum + i.valueNaira, 0);
 
+  const heading = (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
+        {onBack && (
+          <button
+            onClick={onBack}
+            aria-label="Back to rooms"
+            className="-ml-1 text-muted transition hover:text-white"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
+              <path
+                d="M15 6l-6 6 6 6"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        )}
+        <h2
+          className={`truncate font-medium ${isDesktop ? "text-lg" : "text-2xl tracking-tight"}`}
+        >
+          {room.name}
+        </h2>
+      </div>
+      <p className={`text-xs text-muted ${isDesktop ? "mt-0.5" : "mt-1.5"}`}>
+        {items.length} {items.length === 1 ? "item" : "items"} ·{" "}
+        {formatNaira(subtotal)}
+      </p>
+    </div>
+  );
+
+  const empty = (
+    <p className="py-12 text-center text-sm text-muted">
+      {items.length === 0
+        ? "Nothing here yet. Photograph the first thing you see."
+        : `Nothing matching "${query}".`}
+    </p>
+  );
+
+  if (!isDesktop) {
+    return (
+      <div className="flex h-full flex-col">
+        {heading}
+
+        <div className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto px-1 pb-24">
+          {visible.length === 0 ? (
+            empty
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {visible.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => onSelect(item.id)}
+                  className="text-left"
+                >
+                  <Thumb
+                    photoId={item.photoId}
+                    alt={item.name}
+                    className="aspect-square w-full rounded-xl"
+                  />
+                  <p className="mt-2 truncate text-sm font-medium">
+                    {item.name}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {formatNaira(item.valueNaira)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <button
+          onClick={onCapture}
+          aria-label="Add item"
+          className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/40 active:bg-accent-deep"
+        >
+          <CameraIcon className="h-6 w-6" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            {onBack && (
-              <button
-                onClick={onBack}
-                aria-label="Back to rooms"
-                className="text-muted transition hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                  <path
-                    d="M15 6l-6 6 6 6"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            )}
-            <h2 className="truncate text-lg font-medium">{room.name}</h2>
-          </div>
-          <p className="mt-0.5 text-xs text-muted">
-            {items.length} {items.length === 1 ? "item" : "items"} ·{" "}
-            {formatNaira(subtotal)}
-          </p>
-        </div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        {heading}
 
         <div className="relative shrink-0">
           <svg
@@ -82,67 +158,47 @@ export function ItemsPane({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
-            className="w-32 rounded-lg border border-line bg-transparent py-1.5 pl-8 pr-2 text-sm outline-none transition placeholder:text-muted focus:w-44 focus:border-accent"
+            className="w-32 rounded-lg border border-line bg-transparent py-1.5 pl-8 pr-2 text-sm outline-none transition placeholder:text-muted focus:w-48 focus:border-accent"
           />
         </div>
       </div>
 
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-        {visible.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted">
-            {items.length === 0
-              ? "Nothing here yet. Photograph the first thing you see."
-              : `Nothing matching "${query}".`}
-          </p>
-        ) : (
-          visible.map((item) => {
-            const active = item.id === activeItemId;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelect(item.id)}
-                className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition ${
-                  active ? "bg-accent-deep" : "hover:bg-panel"
-                }`}
-              >
-                <Thumb
-                  photoId={item.photoId}
-                  alt={item.name}
-                  className="h-9 w-9 shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  {item.name}
-                </span>
-                <span
-                  className={`text-sm ${active ? "text-accent-soft" : "text-muted"}`}
+        {visible.length === 0
+          ? empty
+          : visible.map((item) => {
+              const active = item.id === activeItemId;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onSelect(item.id)}
+                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition ${
+                    active ? "bg-accent-deep" : "hover:bg-panel"
+                  }`}
                 >
-                  {formatNaira(item.valueNaira)}
-                </span>
-              </button>
-            );
-          })
-        )}
+                  <Thumb
+                    photoId={item.photoId}
+                    alt={item.name}
+                    className="h-9 w-9 shrink-0"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {item.name}
+                  </span>
+                  <span
+                    className={`text-sm ${active ? "text-accent-soft" : "text-muted"}`}
+                  >
+                    {formatNaira(item.valueNaira)}
+                  </span>
+                </button>
+              );
+            })}
       </div>
 
       <button
         onClick={onCapture}
-        className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-medium text-white transition hover:bg-accent-deep"
+        className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-medium text-white transition hover:bg-accent-deep"
       >
-        <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-          <path
-            d="M4 8h3l1.5-2h7L17 8h3v11H4z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <circle
-            cx="12"
-            cy="13"
-            r="3.2"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-        </svg>
+        <CameraIcon className="h-4 w-4" />
         Add item
       </button>
     </div>
