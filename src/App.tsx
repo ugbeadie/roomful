@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { RoomsPane } from "./components/RoomsPane";
-import { useStore } from "./lib/store";
+import { ItemsPane } from "./components/ItemsPane";
+import { DetailPane } from "./components/DetailPane";
+import { itemsInRoom, useStore } from "./lib/store";
 
 export default function App() {
   const load = useStore((s) => s.load);
@@ -9,6 +11,7 @@ export default function App() {
   const loaded = useStore((s) => s.loaded);
 
   const [activeRoomId, setActiveRoomId] = useState<string>();
+  const [activeItemId, setActiveItemId] = useState<string>();
 
   useEffect(() => {
     load();
@@ -16,15 +19,49 @@ export default function App() {
 
   if (!loaded) return <div className="p-8 text-sm text-muted">Loading…</div>;
 
+  const room = rooms.find((r) => r.id === activeRoomId);
+  const item = items.find((i) => i.id === activeItemId);
+
   return (
-    <div className="h-full max-w-[200px] p-5">
+    <div className="grid h-full grid-cols-[170px_minmax(0,1fr)_300px] gap-5 p-5">
       <RoomsPane
         rooms={rooms}
         items={items}
         activeRoomId={activeRoomId}
-        onSelect={setActiveRoomId}
+        onSelect={(id) => {
+          setActiveRoomId(id);
+          setActiveItemId(undefined);
+        }}
         onExport={() => alert("Export comes later")}
       />
+
+      <div className="min-h-0 border-x border-line px-5">
+        {room ? (
+          <ItemsPane
+            room={room}
+            items={itemsInRoom(items, room.id)}
+            activeItemId={activeItemId}
+            onSelect={setActiveItemId}
+            onCapture={() => alert("Capture comes next")}
+          />
+        ) : (
+          <p className="text-sm text-muted">Pick a room.</p>
+        )}
+      </div>
+
+      <div className="min-h-0">
+        {item ? (
+          <DetailPane
+            key={item.id}
+            item={item}
+            onDeleted={() => setActiveItemId(undefined)}
+          />
+        ) : (
+          <p className="text-sm text-muted">
+            Select an item to edit its details.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
