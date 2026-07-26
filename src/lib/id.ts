@@ -1,8 +1,7 @@
 export function newId(): string {
-  if (typeof crypto.randomUUID === "function") return newId();
-
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
+
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
 

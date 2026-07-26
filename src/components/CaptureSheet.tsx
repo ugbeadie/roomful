@@ -151,7 +151,7 @@ export function CaptureSheet({ room, onClose }: Props) {
               ref={nameRef}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="DeWalt drill"
+              placeholder="Enter name of item"
               className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
             />
           </label>
@@ -164,12 +164,14 @@ export function CaptureSheet({ room, onClose }: Props) {
               onKeyDown={(e) => e.key === "Enter" && save()}
               inputMode="numeric"
               enterKeyHint="done"
-              placeholder="180000"
+              placeholder="How much did it cost?"
               className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
             />
           </label>
 
-          <p className="text-xs text-muted">Serial, receipt date — optional</p>
+          <p className="text-xs text-muted text-center">
+            Serial, receipt date — optional
+          </p>
 
           {(failure ?? error) && (
             <p className="mt-4 rounded-xl bg-red-950 px-3.5 py-2.5 text-xs text-red-200">

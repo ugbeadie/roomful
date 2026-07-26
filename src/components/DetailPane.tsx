@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Thumb } from "./Thumb";
 import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
@@ -51,7 +51,6 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
   const replacePhoto = useStore((s) => s.replacePhoto);
   const isDesktop = useIsDesktop();
 
-  const fileRef = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -90,20 +89,20 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={onFile}
-          className="sr-only"
-        />
-
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={busy}
-          className="relative mb-5 block w-full overflow-hidden rounded-2xl disabled:opacity-50"
+        <label
+          className={`relative mb-5 block w-full overflow-hidden rounded-2xl ${
+            busy ? "opacity-50" : "cursor-pointer"
+          }`}
         >
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={busy}
+            onChange={onFile}
+            onClick={(e) => e.stopPropagation()}
+            className="sr-only"
+          />
           <Thumb
             photoId={item.photoId}
             alt={item.name}
@@ -116,7 +115,7 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
                 ? "Replace photo"
                 : "Add photo"}
           </span>
-        </button>
+        </label>
 
         <Field
           label="Item"
