@@ -1,4 +1,5 @@
 import type { Photo } from "./types";
+import { newId } from "./id";
 
 const MAX_EDGE = 1200;
 const QUALITY = 0.8;
@@ -36,5 +37,5 @@ export async function compressImage(file: File): Promise<Photo> {
   let blob = await encode(canvas, "image/webp");
   if (blob.type !== "image/webp") blob = await encode(canvas, "image/jpeg");
 
-  return { id: crypto.randomUUID(), blob, width, height, bytes: blob.size };
+  return { id: newId(), blob, width, height, bytes: blob.size };
 }

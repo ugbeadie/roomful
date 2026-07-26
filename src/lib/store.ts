@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { store as db } from "./db";
 import type { Item, Photo, Room } from "./types";
 import { releasePhotoUrl } from "./usePhotoUrl";
+import { newId } from "./id";
 
 type State = {
   rooms: Room[];
@@ -38,7 +39,7 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   async addRoom(name) {
     const room: Room = {
-      id: crypto.randomUUID(),
+      id: newId(),
       name: name.trim(),
       order: get().rooms.length,
       createdAt: Date.now(),
@@ -62,7 +63,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     try {
       if (photo) await db.putPhoto(photo);
       const item: Item = {
-        id: crypto.randomUUID(),
+        id: newId(),
         roomId,
         name: name.trim(),
         valueNaira,
