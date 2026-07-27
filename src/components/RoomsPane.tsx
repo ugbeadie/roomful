@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { formatNaira } from "../lib/money";
 import { grandTotal, roomTotal, useStore } from "../lib/store";
-import { useIsDesktop } from "../lib/useMediaQuery";
+import { useIsDesktop } from "../hooks/useMediaQuery";
+import { formatBytes, useStorageUsage } from "../hooks/useStorageUsage";
+import { Wordmark } from "./Woodmark";
 import type { Item, Room } from "../lib/types";
 
 type Props = {
@@ -56,6 +58,7 @@ export function RoomsPane({
   const isDesktop = useIsDesktop();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
+  const usage = useStorageUsage(items.length);
 
   async function commit() {
     const name = draft.trim();
@@ -101,6 +104,7 @@ export function RoomsPane({
   if (!isDesktop) {
     return (
       <div className="flex h-full flex-col">
+        <Wordmark className="mb-5" />
         <h1 className="text-2xl font-medium tracking-tight">Your home</h1>
 
         <div className="mt-4 rounded-2xl bg-accent-surface px-4 py-3.5">
@@ -146,6 +150,12 @@ export function RoomsPane({
           {adding && form}
         </div>
 
+        {usage && (
+          <p className="mt-3 text-center text-[11px] text-muted">
+            {formatBytes(usage.used)} stored on this device
+          </p>
+        )}
+
         <div className="mt-4 flex gap-2.5">
           <button
             onClick={onExport}
@@ -168,6 +178,7 @@ export function RoomsPane({
 
   return (
     <div className="flex h-full flex-col">
+      <Wordmark className="mb-5 px-1" />
       <p className="px-1 pb-2 text-xs uppercase tracking-wide text-muted">
         Rooms
       </p>
@@ -224,6 +235,12 @@ export function RoomsPane({
           <ExportIcon />
           Export / import
         </button>
+
+        {usage && (
+          <p className="mt-2.5 text-[11px] text-muted">
+            {formatBytes(usage.used)} stored on this device
+          </p>
+        )}
       </div>
     </div>
   );

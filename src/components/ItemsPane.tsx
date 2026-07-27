@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Thumb } from "./Thumb";
 import { formatNaira } from "../lib/money";
-import { useIsDesktop } from "../lib/useMediaQuery";
+import { useIsDesktop } from "../hooks/useMediaQuery";
 import type { Item, Room } from "../lib/types";
 
 type Props = {
@@ -12,7 +12,22 @@ type Props = {
   onCapture: () => void;
   onBack?: () => void;
   onDeleteRoom: () => void;
+  onRenameRoom: (name: string) => void;
 };
+
+function CameraIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path
+        d="M4 8h3l1.5-2h7L17 8h3v11H4z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="13" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
 
 function FileIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -42,10 +57,13 @@ export function ItemsPane({
   onCapture,
   onBack,
   onDeleteRoom,
+  onRenameRoom,
 }: Props) {
   const isDesktop = useIsDesktop();
   const [query, setQuery] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState(room.name);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +79,7 @@ export function ItemsPane({
           <button
             onClick={onBack}
             aria-label="Back to rooms"
-            className="-ml-1 text-muted transition hover:text-white"
+            className="-ml-1 shrink-0 text-muted transition hover:text-white"
           >
             <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
               <path
@@ -73,11 +91,64 @@ export function ItemsPane({
             </svg>
           </button>
         )}
-        <h2
-          className={`truncate font-medium ${isDesktop ? "text-lg" : "text-2xl tracking-tight"}`}
-        >
-          {room.name}
-        </h2>
+
+        {renaming ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onRenameRoom(draft);
+              setRenaming(false);
+            }}
+            className="flex min-w-0 flex-1 gap-2"
+          >
+            <input
+              autoFocus
+              value={draft}
+              enterKeyHint="done"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setDraft(room.name);
+                  setRenaming(false);
+                }
+              }}
+              className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base outline-none focus:border-accent"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              className="shrink-0 rounded-lg bg-accent px-3 text-xs font-medium text-white disabled:opacity-40"
+            >
+              Rename
+            </button>
+          </form>
+        ) : (
+          <button
+            onClick={() => {
+              setDraft(room.name);
+              setRenaming(true);
+            }}
+            title="Rename room"
+            className={`group flex min-w-0 items-center gap-1.5 truncate font-medium ${
+              isDesktop ? "text-lg" : "text-2xl tracking-tight"
+            }`}
+          >
+            <span className="truncate">{room.name}</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4 shrink-0 text-muted opacity-0 transition group-hover:opacity-100"
+            >
+              <path
+                d="M4 20h4l10-10-4-4L4 16z"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path d="M13.5 6.5l4 4" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+        )}
       </div>
       <p className={`text-xs text-muted ${isDesktop ? "mt-0.5" : "mt-1.5"}`}>
         {items.length} {items.length === 1 ? "item" : "items"} ·{" "}
@@ -168,7 +239,7 @@ export function ItemsPane({
           aria-label="Add item"
           className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/40 active:bg-accent-deep"
         >
-          <FileIcon className="h-6 w-6" />
+          <CameraIcon className="h-6 w-6" />
         </button>
       </div>
     );

@@ -5,7 +5,7 @@ import { ItemsPane } from "./components/ItemsPane";
 import { DetailPane } from "./components/DetailPane";
 import { CaptureSheet } from "./components/CaptureSheet";
 import { EmptyState } from "./components/EmptyState";
-import { useIsDesktop } from "./lib/useMediaQuery";
+import { useIsDesktop } from "./hooks/useMediaQuery";
 import { itemsInRoom, useStore } from "./lib/store";
 
 export default function App() {
@@ -18,9 +18,9 @@ export default function App() {
   const items = useStore((s) => s.items);
   const loaded = useStore((s) => s.loaded);
   const removeRoom = useStore((s) => s.removeRoom);
+  const renameRoom = useStore((s) => s.renameRoom);
 
   const [capturing, setCapturing] = useState(false);
-  const [startWithRoom, setStartWithRoom] = useState(false);
 
   useEffect(() => {
     load();
@@ -69,6 +69,7 @@ export default function App() {
       onSelect={(id) => navigate(`/r/${room.id}/${id}`)}
       onCapture={() => setCapturing(true)}
       onBack={isDesktop ? undefined : () => navigate("/")}
+      onRenameRoom={(name) => renameRoom(room.id, name)}
       onDeleteRoom={async () => {
         await removeRoom(room.id);
         navigate("/", { replace: true });

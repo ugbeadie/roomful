@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { store as db } from "./db";
+import { store as db } from "../lib/db";
 
 const urls = new Map<string, string>();
 

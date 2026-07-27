@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
 import { useStore } from "../lib/store";
-import { useIsDesktop } from "../lib/useMediaQuery";
+import { useIsDesktop } from "../hooks/useMediaQuery";
 import type { Photo, Room } from "../lib/types";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { store as db } from "./db";
-import { releasePhotoUrl } from "./usePhotoUrl";
+import { releasePhotoUrl } from "../hooks/usePhotoUrl";
 import { newId } from "./id";
 import type { Item, Photo, Room } from "./types";
 
@@ -14,6 +14,7 @@ type State = {
 type Actions = {
   load: () => Promise<void>;
   addRoom: (name: string) => Promise<Room>;
+  renameRoom: (id: string, name: string) => Promise<void>;
   removeRoom: (id: string) => Promise<void>;
   addItem: (input: {
     roomId: string;
@@ -48,6 +49,15 @@ export const useStore = create<State & Actions>((set, get) => ({
     await db.putRoom(room);
     set({ rooms: [...get().rooms, room] });
     return room;
+  },
+
+  async renameRoom(id, name) {
+    const room = get().rooms.find((r) => r.id === id);
+    const trimmed = name.trim();
+    if (!room || !trimmed || trimmed === room.name) return;
+    const next = { ...room, name: trimmed };
+    await db.putRoom(next);
+    set({ rooms: get().rooms.map((r) => (r.id === id ? next : r)) });
   },
 
   async removeRoom(id) {

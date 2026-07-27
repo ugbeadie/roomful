@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createBackup, restoreBackup, type RestoreMode } from "../lib/backup";
 import { formatNaira } from "../lib/money";
-import { usePhotoUrl } from "../lib/usePhotoUrl";
+import { usePhotoUrl } from "../hooks/usePhotoUrl";
 import { grandTotal, itemsInRoom, useStore } from "../lib/store";
 import type { Item } from "../lib/types";
 

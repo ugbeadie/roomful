@@ -1,5 +1,5 @@
 import { store as db } from "./db";
-import { releaseAllPhotoUrls } from "./usePhotoUrl";
+import { releaseAllPhotoUrls } from "../hooks/usePhotoUrl";
 import type { Item, Room } from "./types";
 
 const FORMAT = "roomful-backup";

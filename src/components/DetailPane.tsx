@@ -3,7 +3,7 @@ import { Thumb } from "./Thumb";
 import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
 import { useStore } from "../lib/store";
-import { useIsDesktop } from "../lib/useMediaQuery";
+import { useIsDesktop } from "../hooks/useMediaQuery";
 import type { Item, Photo } from "../lib/types";
 
 type FieldProps = {

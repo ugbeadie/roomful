@@ -1,4 +1,4 @@
-import { usePhotoUrl } from "../lib/usePhotoUrl";
+import { usePhotoUrl } from "../hooks/usePhotoUrl";
 
 type Props = {
   photoId?: string;
