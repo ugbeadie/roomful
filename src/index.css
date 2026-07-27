@@ -31,6 +31,80 @@ body {
   overscroll-behavior-y: none;
 }
 
+button:not(:disabled),
+summary,
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+label[for]:not([aria-disabled="true"]),
+label:has(input[type="file"]:not(:disabled)),
+label:has(input[type="checkbox"]:not(:disabled)) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+label:has(input:disabled),
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.08) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.08);
+  border-radius: 999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.14);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+/* The export sheet is a light surface and needs the inverse thumb. */
+.scroll-light {
+  scrollbar-color: rgb(0 0 0 / 0.12) transparent;
+}
+
+.scroll-light::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 0.12);
+}
+
+.scroll-light:hover::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 0.2);
+}
+
+.scroll-light::-webkit-scrollbar-thumb:hover {
+  background: rgb(0 0 0 / 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* iOS Safari zooms the page when a focused input is under 16px.
    Touch devices get 16px; pointer devices keep the designed size. */
 @media (pointer: coarse) {

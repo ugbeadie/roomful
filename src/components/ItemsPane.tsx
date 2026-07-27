@@ -1,7 +1,16 @@
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Thumb } from "./Thumb";
 import { formatNaira } from "../lib/money";
 import { useIsDesktop } from "../hooks/useMediaQuery";
+import {
+  gridItem,
+  listContainer,
+  listItem,
+  snap,
+  spring,
+  swap,
+} from "../lib/motion";
 import type { Item, Room } from "../lib/types";
 
 type Props = {
@@ -76,9 +85,11 @@ export function ItemsPane({
     <div className="min-w-0">
       <div className="flex items-center gap-2">
         {onBack && (
-          <button
+          <motion.button
             onClick={onBack}
             aria-label="Back to rooms"
+            whileTap={{ scale: 0.88, x: -3 }}
+            transition={snap}
             className="-ml-1 shrink-0 text-muted transition hover:text-white"
           >
             <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
@@ -89,66 +100,80 @@ export function ItemsPane({
                 strokeLinecap="round"
               />
             </svg>
-          </button>
+          </motion.button>
         )}
 
-        {renaming ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              onRenameRoom(draft);
-              setRenaming(false);
-            }}
-            className="flex min-w-0 flex-1 gap-2"
-          >
-            <input
-              autoFocus
-              value={draft}
-              enterKeyHint="done"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setDraft(room.name);
-                  setRenaming(false);
-                }
+        <AnimatePresence mode="wait" initial={false}>
+          {renaming ? (
+            <motion.form
+              key="rename"
+              variants={swap}
+              initial="hidden"
+              animate="shown"
+              exit="exit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onRenameRoom(draft);
+                setRenaming(false);
               }}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base outline-none focus:border-accent"
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim()}
-              className="shrink-0 rounded-lg bg-accent px-3 text-xs font-medium text-white disabled:opacity-40"
+              className="flex min-w-0 flex-1 gap-2"
             >
-              Rename
-            </button>
-          </form>
-        ) : (
-          <button
-            onClick={() => {
-              setDraft(room.name);
-              setRenaming(true);
-            }}
-            title="Rename room"
-            className={`group flex min-w-0 items-center gap-1.5 truncate font-medium ${
-              isDesktop ? "text-lg" : "text-2xl tracking-tight"
-            }`}
-          >
-            <span className="truncate">{room.name}</span>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-4 w-4 shrink-0 text-muted opacity-0 transition group-hover:opacity-100"
-            >
-              <path
-                d="M4 20h4l10-10-4-4L4 16z"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
+              <input
+                autoFocus
+                value={draft}
+                enterKeyHint="done"
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setDraft(room.name);
+                    setRenaming(false);
+                  }
+                }}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base outline-none focus:border-accent"
               />
-              <path d="M13.5 6.5l4 4" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-          </button>
-        )}
+              <motion.button
+                type="submit"
+                disabled={!draft.trim()}
+                whileTap={{ scale: 0.95 }}
+                transition={snap}
+                className="shrink-0 rounded-lg bg-accent px-3 text-xs font-medium text-white disabled:opacity-40"
+              >
+                Rename
+              </motion.button>
+            </motion.form>
+          ) : (
+            <motion.button
+              key="title"
+              variants={swap}
+              initial="hidden"
+              animate="shown"
+              exit="exit"
+              onClick={() => {
+                setDraft(room.name);
+                setRenaming(true);
+              }}
+              title="Rename room"
+              className={`group flex min-w-0 items-center gap-1.5 truncate font-medium ${
+                isDesktop ? "text-lg" : "text-2xl tracking-tight"
+              }`}
+            >
+              <span className="truncate">{room.name}</span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-4 w-4 shrink-0 text-muted opacity-0 transition group-hover:opacity-100"
+              >
+                <path
+                  d="M4 20h4l10-10-4-4L4 16z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path d="M13.5 6.5l4 4" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
       <p className={`text-xs text-muted ${isDesktop ? "mt-0.5" : "mt-1.5"}`}>
         {items.length} {items.length === 1 ? "item" : "items"} ·{" "}
@@ -157,45 +182,72 @@ export function ItemsPane({
     </div>
   );
 
-  const deleteRoom = confirming ? (
-    <div className="flex shrink-0 items-center gap-2">
-      <button
-        onClick={onDeleteRoom}
-        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white"
-      >
-        Delete room
-      </button>
-      <button
-        onClick={() => setConfirming(false)}
-        className="rounded-lg border border-line px-3 py-1.5 text-xs text-white/80"
-      >
-        Keep
-      </button>
-    </div>
-  ) : (
-    <button
-      onClick={() => setConfirming(true)}
-      aria-label={`Delete ${room.name}`}
-      className="shrink-0 rounded-lg p-2 text-muted transition hover:text-red-400"
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-        <path
-          d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </button>
+  const deleteRoom = (
+    <AnimatePresence mode="wait" initial={false}>
+      {confirming ? (
+        <motion.div
+          key="confirm"
+          variants={swap}
+          initial="hidden"
+          animate="shown"
+          exit="exit"
+          className="flex shrink-0 items-center gap-2"
+        >
+          <motion.button
+            onClick={onDeleteRoom}
+            whileTap={{ scale: 0.95 }}
+            transition={snap}
+            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white"
+          >
+            Delete room
+          </motion.button>
+          <motion.button
+            onClick={() => setConfirming(false)}
+            whileTap={{ scale: 0.95 }}
+            transition={snap}
+            className="rounded-lg border border-line px-3 py-1.5 text-xs text-white/80"
+          >
+            Keep
+          </motion.button>
+        </motion.div>
+      ) : (
+        <motion.button
+          key="trash"
+          variants={swap}
+          initial="hidden"
+          animate="shown"
+          exit="exit"
+          onClick={() => setConfirming(true)}
+          aria-label={`Delete ${room.name}`}
+          whileTap={{ scale: 0.9 }}
+          transition={snap}
+          className="shrink-0 rounded-lg p-2 text-muted transition hover:text-red-400"
+        >
+          <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+            <path
+              d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </motion.button>
+      )}
+    </AnimatePresence>
   );
 
   const empty = (
-    <p className="py-12 text-center text-sm text-muted">
+    <motion.p
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={spring}
+      className="py-12 text-center text-sm text-muted"
+    >
       {items.length === 0
         ? "Nothing here yet. Photograph the first thing you see."
         : `Nothing matching "${query}".`}
-    </p>
+    </motion.p>
   );
 
   if (!isDesktop) {
@@ -210,38 +262,59 @@ export function ItemsPane({
           {visible.length === 0 ? (
             empty
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {visible.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => onSelect(item.id)}
-                  className="text-left"
-                >
-                  <Thumb
-                    photoId={item.photoId}
-                    alt={item.name}
-                    className="aspect-square w-full rounded-xl"
-                  />
-                  <p className="mt-2 truncate text-sm font-medium">
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {formatNaira(item.valueNaira)}
-                  </p>
-                </button>
-              ))}
-            </div>
+            <motion.div
+              variants={listContainer}
+              initial="hidden"
+              animate="shown"
+              className="grid grid-cols-2 gap-3"
+            >
+              <AnimatePresence initial={false}>
+                {visible.map((item) => (
+                  <motion.button
+                    key={item.id}
+                    layout
+                    variants={gridItem}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    transition={spring}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => onSelect(item.id)}
+                    className="text-left"
+                  >
+                    <Thumb
+                      photoId={item.photoId}
+                      alt={item.name}
+                      className="aspect-square w-full rounded-xl"
+                    />
+                    <p className="mt-2 truncate text-sm font-medium">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {formatNaira(item.valueNaira)}
+                    </p>
+                  </motion.button>
+                ))}
+              </AnimatePresence>
+            </motion.div>
           )}
         </div>
 
-        <button
+        <motion.button
           onClick={onCapture}
           aria-label="Add item"
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{
+            type: "spring",
+            stiffness: 420,
+            damping: 20,
+            delay: 0.1,
+          }}
+          whileTap={{ scale: 0.88 }}
           style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
           className="fixed right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/40 active:bg-accent-deep"
         >
           <CameraIcon className="h-6 w-6" />
-        </button>
+        </motion.button>
       </div>
     );
   }
@@ -275,51 +348,76 @@ export function ItemsPane({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
-            className="w-32 rounded-lg border border-line bg-transparent py-1.5 pl-8 pr-2 text-sm outline-none transition placeholder:text-muted focus:w-48 focus:border-accent"
+            className="w-32 rounded-lg border border-line bg-transparent py-1.5 pl-8 pr-2 text-sm outline-none transition-all duration-300 placeholder:text-muted focus:w-48 focus:border-accent"
           />
         </div>
 
         {deleteRoom}
       </div>
 
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-        {visible.length === 0
-          ? empty
-          : visible.map((item) => {
+      <motion.div
+        variants={listContainer}
+        initial="hidden"
+        animate="shown"
+        className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1"
+      >
+        {visible.length === 0 ? (
+          empty
+        ) : (
+          <AnimatePresence initial={false}>
+            {visible.map((item) => {
               const active = item.id === activeItemId;
               return (
-                <button
+                <motion.button
                   key={item.id}
+                  layout
+                  variants={listItem}
+                  exit={{ opacity: 0, x: -12, height: 0 }}
+                  transition={spring}
+                  whileTap={{ scale: 0.99 }}
                   onClick={() => onSelect(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition ${
-                    active ? "bg-accent-deep" : "hover:bg-panel"
+                  className={`relative flex w-full items-center gap-3 overflow-hidden rounded-lg px-2 py-2 text-left transition ${
+                    active ? "" : "hover:bg-panel"
                   }`}
                 >
+                  {/* The selection glides between rows rather than blinking. */}
+                  {active && (
+                    <motion.span
+                      layoutId="item-active"
+                      transition={spring}
+                      className="absolute inset-0 rounded-lg bg-accent-deep"
+                    />
+                  )}
+
                   <Thumb
                     photoId={item.photoId}
                     alt={item.name}
-                    className="h-9 w-9 shrink-0"
+                    className="relative h-9 w-9 shrink-0"
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm">
+                  <span className="relative min-w-0 flex-1 truncate text-sm">
                     {item.name}
                   </span>
                   <span
-                    className={`text-sm ${active ? "text-accent-soft" : "text-muted"}`}
+                    className={`relative text-sm ${active ? "text-accent-soft" : "text-muted"}`}
                   >
                     {formatNaira(item.valueNaira)}
                   </span>
-                </button>
+                </motion.button>
               );
             })}
-      </div>
+          </AnimatePresence>
+        )}
+      </motion.div>
 
-      <button
+      <motion.button
         onClick={onCapture}
+        whileTap={{ scale: 0.98 }}
+        transition={snap}
         className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-medium text-white transition hover:bg-accent-deep"
       >
         <FileIcon className="h-4 w-4" />
         Add item
-      </button>
+      </motion.button>
     </div>
   );
 }

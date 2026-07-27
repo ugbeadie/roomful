@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { formatNaira } from "../lib/money";
 import { grandTotal, roomTotal, useStore } from "../lib/store";
 import { useIsDesktop } from "../hooks/useMediaQuery";
 import { formatBytes, useStorageUsage } from "../hooks/useStorageUsage";
+import { listContainer, listItem, reveal, snap, spring } from "../lib/motion";
 import { Wordmark } from "./Woodmark";
 import type { Item, Room } from "../lib/types";
 
@@ -70,35 +72,43 @@ export function RoomsPane({
   }
 
   const form = (
-    <form
+    <motion.form
+      variants={reveal}
+      initial="hidden"
+      animate="shown"
+      exit="exit"
       onSubmit={(e) => {
         e.preventDefault();
         commit();
       }}
-      className="mt-2 flex gap-2"
+      className="overflow-hidden"
     >
-      <input
-        autoFocus
-        value={draft}
-        placeholder="Room name"
-        enterKeyHint="done"
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setDraft("");
-            setAdding(false);
-          }
-        }}
-        className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
-      />
-      <button
-        type="submit"
-        disabled={!draft.trim()}
-        className="shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
-      >
-        Add
-      </button>
-    </form>
+      <div className="mt-2 flex gap-2">
+        <input
+          autoFocus
+          value={draft}
+          placeholder="Room name"
+          enterKeyHint="done"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setDraft("");
+              setAdding(false);
+            }
+          }}
+          className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-accent"
+        />
+        <motion.button
+          type="submit"
+          disabled={!draft.trim()}
+          whileTap={{ scale: 0.95 }}
+          transition={snap}
+          className="shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-accent-deep disabled:opacity-40"
+        >
+          Add
+        </motion.button>
+      </div>
+    </motion.form>
   );
 
   if (!isDesktop) {
@@ -107,12 +117,17 @@ export function RoomsPane({
         <Wordmark className="mb-5" />
         <h1 className="text-2xl font-medium tracking-tight">Your home</h1>
 
-        <div className="mt-4 rounded-2xl bg-accent-surface px-4 py-3.5">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={spring}
+          className="mt-4 rounded-2xl bg-accent-surface px-4 py-3.5"
+        >
           <p className="text-xs text-accent-soft">Total value</p>
           <p className="mt-1 text-3xl font-medium tracking-tight text-accent-soft">
             {formatNaira(grandTotal(items))}
           </p>
-        </div>
+        </motion.div>
 
         <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
           {rooms.length === 0 && !adding ? (
@@ -120,34 +135,47 @@ export function RoomsPane({
               No rooms yet. Start with the one you're standing in.
             </p>
           ) : (
-            rooms.map((room) => {
-              const count = items.reduce(
-                (n, i) => (i.roomId === room.id ? n + 1 : n),
-                0,
-              );
-              return (
-                <button
-                  key={room.id}
-                  onClick={() => onSelect(room.id)}
-                  className="flex w-full items-center justify-between border-b border-line/60 py-3.5 text-left active:bg-panel"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {room.name}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {count} {count === 1 ? "item" : "items"}
-                    </span>
-                  </span>
-                  <span className="ml-3 shrink-0 text-sm text-muted">
-                    {formatNaira(roomTotal(items, room.id))}
-                  </span>
-                </button>
-              );
-            })
+            <motion.div
+              variants={listContainer}
+              initial="hidden"
+              animate="shown"
+            >
+              <AnimatePresence initial={false}>
+                {rooms.map((room) => {
+                  const count = items.reduce(
+                    (n, i) => (i.roomId === room.id ? n + 1 : n),
+                    0,
+                  );
+                  return (
+                    <motion.button
+                      key={room.id}
+                      layout
+                      variants={listItem}
+                      exit={{ opacity: 0, x: -16, height: 0 }}
+                      transition={spring}
+                      whileTap={{ scale: 0.99 }}
+                      onClick={() => onSelect(room.id)}
+                      className="flex w-full items-center justify-between overflow-hidden border-b border-line/60 py-3.5 text-left active:bg-panel"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">
+                          {room.name}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {count} {count === 1 ? "item" : "items"}
+                        </span>
+                      </span>
+                      <span className="ml-3 shrink-0 text-sm text-muted">
+                        {formatNaira(roomTotal(items, room.id))}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </AnimatePresence>
+            </motion.div>
           )}
 
-          {adding && form}
+          <AnimatePresence>{adding && form}</AnimatePresence>
         </div>
 
         {usage && (
@@ -157,20 +185,24 @@ export function RoomsPane({
         )}
 
         <div className="mt-4 flex gap-2.5">
-          <button
+          <motion.button
             onClick={onExport}
+            whileTap={{ scale: 0.97 }}
+            transition={snap}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line py-3 text-sm font-medium text-white/90 active:bg-panel"
           >
             <ExportIcon />
             Export / import
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             onClick={() => setAdding(true)}
             aria-label="Add room"
+            whileTap={{ scale: 0.92, rotate: 90 }}
+            transition={snap}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-white active:bg-accent-deep"
           >
             <PlusIcon />
-          </button>
+          </motion.button>
         </div>
       </div>
     );
@@ -183,58 +215,86 @@ export function RoomsPane({
         Rooms
       </p>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {rooms.map((room) => {
-          const count = items.reduce(
-            (n, i) => (i.roomId === room.id ? n + 1 : n),
-            0,
-          );
-          const active = room.id === activeRoomId;
+      <motion.div
+        variants={listContainer}
+        initial="hidden"
+        animate="shown"
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        <AnimatePresence initial={false}>
+          {rooms.map((room) => {
+            const count = items.reduce(
+              (n, i) => (i.roomId === room.id ? n + 1 : n),
+              0,
+            );
+            const active = room.id === activeRoomId;
 
-          return (
-            <button
-              key={room.id}
-              onClick={() => onSelect(room.id)}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition ${
-                active
-                  ? "bg-accent-deep text-white"
-                  : "text-white/80 hover:bg-panel"
-              }`}
-            >
-              <span className="truncate text-sm">{room.name}</span>
-              <span
-                className={`ml-3 text-xs ${active ? "text-accent-soft" : "text-muted"}`}
+            return (
+              <motion.button
+                key={room.id}
+                layout
+                variants={listItem}
+                exit={{ opacity: 0, x: -12, height: 0 }}
+                transition={spring}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => onSelect(room.id)}
+                className={`relative flex w-full items-center justify-between overflow-hidden rounded-lg px-3 py-2.5 text-left transition ${
+                  active ? "text-white" : "text-white/80 hover:bg-panel"
+                }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+                {/* The selection glides between rooms rather than blinking. */}
+                {active && (
+                  <motion.span
+                    layoutId="room-active"
+                    transition={spring}
+                    className="absolute inset-0 rounded-lg bg-accent-deep"
+                  />
+                )}
 
-        {adding ? (
-          form
-        ) : (
-          <button
-            onClick={() => setAdding(true)}
-            className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-muted transition hover:bg-panel hover:text-white"
-          >
-            + Add room
-          </button>
-        )}
-      </div>
+                <span className="relative truncate text-sm">{room.name}</span>
+                <span
+                  className={`relative ml-3 text-xs ${active ? "text-accent-soft" : "text-muted"}`}
+                >
+                  {count}
+                </span>
+              </motion.button>
+            );
+          })}
+        </AnimatePresence>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {adding ? (
+            <div key="form">{form}</div>
+          ) : (
+            <motion.button
+              key="add"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => setAdding(true)}
+              className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-muted transition hover:bg-panel hover:text-white"
+            >
+              + Add room
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </motion.div>
 
       <div className="mt-4 border-t border-line pt-4">
         <p className="text-xs text-muted">Total</p>
         <p className="mt-0.5 text-2xl font-medium tracking-tight">
           {formatNaira(grandTotal(items))}
         </p>
-        <button
+        <motion.button
           onClick={onExport}
+          whileTap={{ scale: 0.98 }}
+          transition={snap}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm text-white/80 transition hover:border-muted hover:text-white"
         >
           <ExportIcon />
           Export / import
-        </button>
+        </motion.button>
 
         {usage && (
           <p className="mt-2.5 text-[11px] text-muted">
