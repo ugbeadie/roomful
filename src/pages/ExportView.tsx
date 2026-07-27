@@ -138,7 +138,7 @@ export default function ExportView() {
 
   return (
     <div className="fixed inset-0 overflow-y-auto bg-white text-black print:static print:overflow-visible">
-      <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 py-3">
+      <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <button
           onClick={() => navigate(-1)}
           className="text-sm text-neutral-500 transition hover:text-black"

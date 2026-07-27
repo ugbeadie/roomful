@@ -237,7 +237,7 @@ export function ItemsPane({
         <button
           onClick={onCapture}
           aria-label="Add item"
-          className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/40 active:bg-accent-deep"
+          className="fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] flex h-14 w-14"
         >
           <CameraIcon className="h-6 w-6" />
         </button>

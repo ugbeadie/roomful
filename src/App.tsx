@@ -42,7 +42,7 @@ export default function App() {
 
   if (rooms.length === 0) {
     return (
-      <div className="h-full">
+      <div className="h-full px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <EmptyState onCreated={(id) => navigate(`/r/${id}`)} />
       </div>
     );
@@ -102,7 +102,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <div className="h-full px-5 pb-5 pt-6">
+        <div className="h-full px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]">
           {item ? (
             <DetailPane
               key={item.id}

@@ -90,7 +90,7 @@ export function CaptureSheet({ room, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex bg-black/70 sm:items-center sm:justify-center">
-      <div className="flex h-full w-full flex-col bg-page px-5 pb-6 pt-6 sm:h-auto sm:max-w-md sm:rounded-2xl sm:bg-panel sm:p-6">
+      <div className="flex h-full w-full flex-col bg-page px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] sm:h-auto sm:max-w-md sm:rounded-2xl sm:bg-panel sm:p-6">
         <div className="mb-5 flex items-baseline justify-between gap-3">
           <h2 className="truncate text-2xl font-medium tracking-tight">
             Add to {room.name.toLowerCase()}
