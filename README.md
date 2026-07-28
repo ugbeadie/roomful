@@ -8,7 +8,7 @@ Catalogue everything in your home, room by room, so you have proof of contents i
 
 Nothing is uploaded. No account, no server, no analytics. Every photo and value stays in your browser's own storage on your own device. That constraint is the product: the moment you upload photographs of everything you own to somebody else's server, you have created a different and worse problem.
 
-https://github.com/user-attachments/assets/fc7842a0-69b7-49a4-be14-fd02913034d9
+https://github.com/user-attachments/assets/efeb25cd-d560-4717-bb55-a3d99f1bb5de
 
 ## What it does
 
