@@ -48,8 +48,7 @@ describe("grandTotal", () => {
     expect(grandTotal(items)).toBe(1520000);
   });
 
-  // The number in the sidebar has to equal the numbers beside each room, or
-  // the inventory doesn't reconcile and nobody should trust it.
+  // The number in the sidebar has to equal the numbers beside each room
   it("equals the sum of the room totals", () => {
     const rooms = [garage, kitchen, "room-empty"];
     const summed = rooms.reduce((total, id) => total + roomTotal(items, id), 0);

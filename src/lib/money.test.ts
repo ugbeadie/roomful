@@ -43,8 +43,7 @@ describe("parseNaira", () => {
 });
 
 describe("round trip", () => {
-  // The pair has to survive a value going out to the screen and back into an
-  // input. Breaking either function alone breaks this.
+  // has to survive a value going out to the screen and back into an input
   it.each([0, 45000, 180000, 1284000, 14280000])("survives %i", (value) => {
     expect(parseNaira(formatNaira(value))).toBe(value);
   });
