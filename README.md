@@ -49,7 +49,7 @@ pnpm preview
 
 React 18, TypeScript, Vite, Tailwind v4, Zustand, IndexedDB via `idb`, React Router, vite-plugin-pwa.
 
-No backend. No component library. 66 KB gzipped.
+No backend. No component library.
 
 ## Notes on some decisions
 
