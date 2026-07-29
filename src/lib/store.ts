@@ -139,4 +139,6 @@ export const grandTotal = (items: Item[]) =>
   items.reduce((sum, i) => sum + i.valueNaira, 0);
 
 export const itemsInRoom = (items: Item[], roomId: string) =>
-  items.filter((i) => i.roomId === roomId);
+  items
+    .filter((i) => i.roomId === roomId)
+    .sort((a, b) => b.createdAt - a.createdAt);
