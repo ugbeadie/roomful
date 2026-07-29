@@ -8,8 +8,7 @@ Catalogue everything in your home, room by room, so you have proof of contents i
 
 Nothing is uploaded. No account, no server, no analytics. Every photo and value stays in your browser's own storage on your own device. That constraint is the product: the moment you upload photographs of everything you own to somebody else's server, you have created a different and worse problem.
 
-<!-- TODO: replace with a looping GIF of the capture loop on a phone -->
-![Roomful on mobile and desktop](docs/preview.png)
+https://github.com/user-attachments/assets/efeb25cd-d560-4717-bb55-a3d99f1bb5de
 
 ## What it does
 
@@ -50,7 +49,7 @@ pnpm preview
 
 React 18, TypeScript, Vite, Tailwind v4, Zustand, IndexedDB via `idb`, React Router, vite-plugin-pwa.
 
-No backend. No component library. 66 KB gzipped.
+No backend. No component library.
 
 ## Notes on some decisions
 
