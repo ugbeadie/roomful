@@ -1,14 +1,18 @@
 import { create } from "zustand";
-import { store as db } from "./db";
+import { QuotaError, store as db } from "./db";
 import { releasePhotoUrl } from "../hooks/usePhotoUrl";
 import { newId } from "./id";
 import type { Item, Photo, Room } from "./types";
+
+/** Running out of room is the one failure worth its own screen. */
+export type ErrorKind = "quota" | "generic";
 
 type State = {
   rooms: Room[];
   items: Item[];
   loaded: boolean;
   error: string | null;
+  errorKind: ErrorKind | null;
 };
 
 type Actions = {
@@ -21,6 +25,8 @@ type Actions = {
     name: string;
     valueNaira: number;
     photo?: Photo;
+    serial?: string;
+    purchaseDate?: string;
   }) => Promise<void>;
   updateItem: (id: string, patch: Partial<Item>) => Promise<void>;
   replacePhoto: (itemId: string, photo: Photo) => Promise<void>;
@@ -33,6 +39,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   items: [],
   loaded: false,
   error: null,
+  errorKind: null,
 
   async load() {
     const [rooms, items] = await Promise.all([db.allRooms(), db.allItems()]);
@@ -70,7 +77,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     });
   },
 
-  async addItem({ roomId, name, valueNaira, photo }) {
+  async addItem({ roomId, name, valueNaira, photo, serial, purchaseDate }) {
     try {
       if (photo) await db.putPhoto(photo);
       const item: Item = {
@@ -79,6 +86,8 @@ export const useStore = create<State & Actions>((set, get) => ({
         name: name.trim(),
         valueNaira,
         photoId: photo?.id,
+        serial: serial?.trim() || undefined,
+        purchaseDate: purchaseDate || undefined,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -87,6 +96,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     } catch (err) {
       set({
         error: err instanceof Error ? err.message : "Could not save that item",
+        errorKind: err instanceof QuotaError ? "quota" : "generic",
       });
     }
   },
@@ -117,6 +127,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     } catch (err) {
       set({
         error: err instanceof Error ? err.message : "Could not save that photo",
+        errorKind: err instanceof QuotaError ? "quota" : "generic",
       });
     }
   },
@@ -129,7 +140,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     set({ items: get().items.filter((i) => i.id !== id) });
   },
 
-  clearError: () => set({ error: null }),
+  clearError: () => set({ error: null, errorKind: null }),
 }));
 
 export const roomTotal = (items: Item[], roomId: string) =>
@@ -137,6 +148,13 @@ export const roomTotal = (items: Item[], roomId: string) =>
 
 export const grandTotal = (items: Item[]) =>
   items.reduce((sum, i) => sum + i.valueNaira, 0);
+
+/** When the inventory last moved. Null while there is nothing in it. */
+export const lastChange = (items: Item[]): number | null =>
+  items.reduce<number | null>(
+    (latest, i) => (latest === null || i.updatedAt > latest ? i.updatedAt : latest),
+    null,
+  );
 
 export const itemsInRoom = (items: Item[], roomId: string) =>
   items

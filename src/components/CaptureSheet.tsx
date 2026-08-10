@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { StorageFull } from "./StorageFull";
 import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
 import { useStore } from "../lib/store";
 import { useIsDesktop, useMediaQuery } from "../hooks/useMediaQuery";
-import { glide, snap, spring } from "../lib/motion";
+import { glide, reveal, snap, spring } from "../lib/motion";
 import type { Photo, Room } from "../lib/types";
 
 type Props = {
   room: Room;
   onClose: () => void;
+  initialName?: string;
 };
 
-export function CaptureSheet({ room, onClose }: Props) {
+export function CaptureSheet({ room, onClose, initialName }: Props) {
+  const navigate = useNavigate();
   const addItem = useStore((s) => s.addItem);
   const error = useStore((s) => s.error);
   const clearError = useStore((s) => s.clearError);
@@ -26,17 +30,30 @@ export function CaptureSheet({ room, onClose }: Props) {
 
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [value, setValue] = useState("");
+  const [serial, setSerial] = useState("");
+  const [purchaseDate, setPurchaseDate] = useState("");
+  const [extra, setExtra] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // Tracked here rather than read off the store, so a quota failure raised by
+  // some other pane cannot take this one over.
+  const [outOfSpace, setOutOfSpace] = useState(false);
+
+  // A failed save must not follow the sheet out and surface in the detail pane.
+  const dismiss = useCallback(() => {
+    clearError();
+    onClose();
+  }, [clearError, onClose]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [dismiss]);
 
   useEffect(() => {
     return () => {
@@ -72,14 +89,22 @@ export function CaptureSheet({ room, onClose }: Props) {
   async function save() {
     if (!name.trim()) return;
 
+    const attempted = name.trim();
     await addItem({
       roomId: room.id,
       name,
       valueNaira: parseNaira(value),
       photo: photo ?? undefined,
+      serial,
+      purchaseDate,
     });
 
-    if (useStore.getState().error) return;
+    const failed = useStore.getState();
+    if (failed.error) {
+      setLastSaved(attempted);
+      if (failed.errorKind === "quota") setOutOfSpace(true);
+      return;
+    }
 
     setPhoto(null);
     setPreview((old) => {
@@ -88,6 +113,9 @@ export function CaptureSheet({ room, onClose }: Props) {
     });
     setName("");
     setValue("");
+    setSerial("");
+    setPurchaseDate("");
+    setExtra(false);
     setSaved((n) => n + 1);
   }
 
@@ -106,184 +134,223 @@ export function CaptureSheet({ room, onClose }: Props) {
         animate={isCard ? { opacity: 1, y: 0, scale: 1 } : { y: 0 }}
         exit={isCard ? { opacity: 0, y: 14, scale: 0.97 } : { y: "100%" }}
         transition={glide}
-        className="flex h-full w-full flex-col bg-page px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] sm:h-auto sm:max-w-md sm:rounded-2xl sm:bg-panel sm:p-6"
+        className={`flex h-full w-full flex-col sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:overflow-hidden sm:rounded-2xl ${
+          outOfSpace ? "bg-surface text-ink" : "bg-page text-ink"
+        }`}
       >
-        <div className="mb-5 flex items-baseline justify-between gap-3">
-          <h2 className="truncate text-2xl font-medium tracking-tight">
-            Add to {room.name.toLowerCase()}
-          </h2>
-          <motion.button
-            onClick={onClose}
-            whileTap={{ scale: 0.95 }}
-            transition={snap}
-            className="shrink-0 text-sm text-muted transition hover:text-white"
-          >
-            Done
-            {saved > 0 ? (
-              <motion.span
-                key={saved}
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={snap}
-                className="inline-block"
+        {outOfSpace ? (
+          <StorageFull
+            itemName={lastSaved ?? undefined}
+            onRetry={() => {
+              clearError();
+              setOutOfSpace(false);
+            }}
+            onExport={() => {
+              dismiss();
+              navigate("/export");
+            }}
+          />
+        ) : (
+          <>
+            <input
+              id="roomful-capture"
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              {...(isDesktop ? {} : { capture: "environment" as const })}
+              onChange={onFile}
+              className="sr-only"
+            />
+
+            {/* The phone stops being an app and becomes a viewfinder. */}
+            <div className="relative h-[352px] shrink-0 pt-[env(safe-area-inset-top)] sm:h-[260px]">
+              <button
+                onClick={() => fileRef.current?.click()}
+                disabled={busy}
+                aria-label={isDesktop ? "Add a photo" : "Take a photo"}
+                className="absolute inset-0 overflow-hidden bg-[repeating-linear-gradient(135deg,var(--color-hairline)_0_9px,var(--color-raised)_9px_18px)] disabled:opacity-60"
               >
-                {` · ${saved}`}
-              </motion.span>
-            ) : null}
-          </motion.button>
-        </div>
-
-        <input
-          id="roomful-capture"
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          {...(isDesktop ? {} : { capture: "environment" as const })}
-          onChange={onFile}
-          className="sr-only"
-        />
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <motion.button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            whileTap={{ scale: 0.99 }}
-            transition={snap}
-            className="relative mb-5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-panel text-muted transition hover:border-muted disabled:opacity-50 sm:bg-page"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {preview ? (
-                <motion.img
-                  key="preview"
-                  src={preview}
-                  alt=""
-                  initial={{ opacity: 0, scale: 1.04 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={spring}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              ) : (
-                <motion.span
-                  key="prompt"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
-                  className="flex flex-col items-center gap-2.5"
-                >
-                  {isDesktop ? (
-                    <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
-                      <path
-                        d="M12 4v11m0-11l-4 4m4-4l4 4"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
-                      <path
-                        d="M4 8h3l1.5-2h7L17 8h3v11H4z"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinejoin="round"
-                      />
-                      <circle
-                        cx="12"
-                        cy="13"
-                        r="3.4"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                    </svg>
+                <AnimatePresence initial={false}>
+                  {preview && (
+                    <motion.img
+                      key={preview}
+                      src={preview}
+                      alt=""
+                      initial={{ opacity: 0, scale: 1.04 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={spring}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
                   )}
-                  <span className="text-xs">
-                    {busy
-                      ? "Processing…"
-                      : isDesktop
-                        ? "Choose a photo"
-                        : "Tap to photograph"}
+                </AnimatePresence>
+
+                <span className="absolute left-[18px] top-3.5 rounded-full bg-black/40 px-2.5 py-2 font-mono text-[11px] uppercase leading-none tracking-[0.08em]">
+                  {room.name} · item {saved + 1}
+                </span>
+
+                {/* A shutter only means anything where there is a camera. */}
+                {!isDesktop && (
+                  <span className="absolute inset-x-0 bottom-0 flex justify-center pb-4">
+                    <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[3px] border-ink">
+                      <span className="h-[60px] w-[60px] rounded-full bg-ink" />
+                    </span>
                   </span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </motion.button>
+                )}
 
-          <label className="mb-4 block">
-            <span className="mb-1.5 block text-xs text-muted">Item</span>
-            <input
-              ref={nameRef}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Name of item"
-              className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
-            />
-          </label>
+                <span className="absolute bottom-[38px] left-5 font-mono text-[11px] leading-none text-secondary">
+                  {busy
+                    ? "Processing…"
+                    : isDesktop
+                      ? preview
+                        ? "Click to replace"
+                        : "Click to upload"
+                      : preview
+                        ? "Tap to retake"
+                        : "Tap to shoot"}
+                </span>
+              </button>
 
-          <label className="mb-4 block">
-            <span className="mb-1.5 block text-xs text-muted">Value</span>
-            <input
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && save()}
-              inputMode="numeric"
-              enterKeyHint="done"
-              placeholder="Cost of item"
-              className="w-full rounded-xl border border-line bg-panel px-3.5 py-3 text-sm outline-none placeholder:text-muted focus:border-accent sm:bg-page"
-            />
-          </label>
-
-          <p className="text-xs text-center text-muted">
-            Serial, receipt date — optional
-          </p>
-
-          <AnimatePresence>
-            {(failure ?? error) && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={spring}
-                className="mt-4 overflow-hidden rounded-xl bg-red-950 px-3.5 py-2.5 text-xs text-red-200"
+              <button
+                onClick={dismiss}
+                aria-label="Close"
+                className="absolute right-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-black/40 text-[17px] text-ink"
               >
-                {failure ?? error}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
+                ×
+              </button>
+            </div>
 
-        <div className="mt-5 flex gap-2.5">
-          <motion.button
-            onClick={save}
-            disabled={!ready}
-            whileTap={ready ? { scale: 0.97 } : undefined}
-            transition={snap}
-            className="shrink-0 rounded-xl border border-line px-5 py-3.5 text-sm font-medium text-white/90 transition hover:border-muted disabled:opacity-40"
-          >
-            Save
-          </motion.button>
+            <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pt-[22px]">
+              <label className="block">
+                <span className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                  What is it
+                </span>
+                <input
+                  ref={nameRef}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Microwave"
+                  className="mt-[7px] w-full border-b-[1.5px] border-line bg-transparent pb-2.5 text-[19px] font-medium outline-none transition placeholder:text-faint focus:border-accent-soft"
+                />
+              </label>
 
-          <motion.label
-            htmlFor={ready ? "roomful-capture" : undefined}
-            onClick={() => ready && void save()}
-            aria-disabled={!ready}
-            whileTap={ready ? { scale: 0.98 } : undefined}
-            transition={snap}
-            className={`flex-1 rounded-xl bg-accent py-3.5 text-center text-sm font-medium text-white transition ${
-              ready ? "cursor-pointer hover:bg-accent-deep" : "opacity-40"
-            }`}
-          >
-            {isDesktop ? "Save and add next" : "Save and photograph next"}
-          </motion.label>
-        </div>
+              <label className="mt-[18px] block">
+                <span className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                  What it would cost to replace
+                </span>
+                <span className="mt-[7px] flex items-baseline gap-2 border-b-[1.5px] border-line pb-2 transition focus-within:border-accent-soft">
+                  <span className="text-[34px] font-semibold tracking-[-0.02em] text-faint">
+                    ₦
+                  </span>
+                  <input
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && save()}
+                    inputMode="numeric"
+                    enterKeyHint="done"
+                    placeholder="0"
+                    className="min-w-0 flex-1 bg-transparent text-[34px] font-semibold tracking-[-0.03em] tabular-nums outline-none placeholder:text-faint"
+                  />
+                </span>
+              </label>
+
+              <div className="mt-3.5 flex items-center justify-between gap-3 py-0.5">
+                <span className="text-sm text-secondary">
+                  Serial number, purchase date
+                </span>
+                <button
+                  onClick={() => setExtra((open) => !open)}
+                  className="shrink-0 text-sm font-medium text-accent-soft"
+                >
+                  {extra ? "Hide ▴" : "Add ▾"}
+                </button>
+              </div>
+
+              <AnimatePresence initial={false}>
+                {extra && (
+                  <motion.div
+                    variants={reveal}
+                    initial="hidden"
+                    animate="shown"
+                    exit="exit"
+                    className="overflow-hidden"
+                  >
+                    <div className="flex gap-4 pt-2">
+                      <label className="min-w-0 flex-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                          Serial
+                        </span>
+                        <input
+                          value={serial}
+                          onChange={(e) => setSerial(e.target.value)}
+                          placeholder="DCD771C2"
+                          className="mt-1.5 w-full border-b-[1.5px] border-line bg-transparent pb-2 font-mono text-[15px] outline-none transition placeholder:text-faint focus:border-accent-soft"
+                        />
+                      </label>
+                      <label className="min-w-0 flex-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                          Bought
+                        </span>
+                        <input
+                          type="date"
+                          value={purchaseDate}
+                          onChange={(e) => setPurchaseDate(e.target.value)}
+                          className="mt-1.5 w-full border-b-[1.5px] border-line bg-transparent pb-2 font-mono text-[15px] outline-none transition focus:border-accent-soft"
+                        />
+                      </label>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {(failure ?? error) && (
+                  <motion.p
+                    variants={reveal}
+                    initial="hidden"
+                    animate="shown"
+                    exit="exit"
+                    className="mt-4 overflow-hidden rounded-xl border border-danger-line bg-danger-bg px-3.5 py-2.5 text-xs text-danger-ink"
+                  >
+                    {failure ?? error}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="shrink-0 px-[22px] pb-[calc(1.875rem+env(safe-area-inset-bottom))] pt-4">
+              {/* Saving and reopening the picker have to happen inside one
+                  user gesture, or iOS refuses to show the camera. */}
+              <motion.label
+                htmlFor={ready ? "roomful-capture" : undefined}
+                onClick={() => ready && void save()}
+                aria-disabled={!ready}
+                whileTap={ready ? { scale: 0.98 } : undefined}
+                transition={snap}
+                className={`flex h-[60px] items-center justify-center rounded-[15px] text-[17px] font-semibold transition ${
+                  ready
+                    ? "cursor-pointer bg-accent text-white hover:bg-accent-hover"
+                    : "bg-raised text-faint"
+                }`}
+              >
+                {isDesktop ? "Save and add next" : "Save and photograph next"}
+              </motion.label>
+
+              <motion.button
+                onClick={async () => {
+                  await save();
+                  if (!useStore.getState().error) onClose();
+                }}
+                disabled={!ready}
+                whileTap={ready ? { scale: 0.98 } : undefined}
+                transition={snap}
+                className="mt-3 flex h-[46px] w-full items-center justify-center text-[15px] font-medium text-secondary transition hover:text-ink disabled:text-faint"
+              >
+                {saved > 0 ? `Save and stop · ${saved} saved` : "Save and stop"}
+              </motion.button>
+            </div>
+          </>
+        )}
       </motion.div>
     </motion.div>
   );

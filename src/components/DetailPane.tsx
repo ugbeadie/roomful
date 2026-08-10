@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Thumb } from "./Thumb";
+import { StorageFull } from "./StorageFull";
 import { compressImage } from "../lib/image";
 import { parseNaira } from "../lib/money";
 import { useStore } from "../lib/store";
 import { useIsDesktop } from "../hooks/useMediaQuery";
-import { listContainer, listItem, snap, spring, swap } from "../lib/motion";
+import { listContainer, listItem, reveal, snap, spring } from "../lib/motion";
 import type { Item, Photo } from "../lib/types";
 
 type FieldProps = {
@@ -13,6 +15,9 @@ type FieldProps = {
   value: string;
   placeholder?: string;
   type?: string;
+  inputClassName?: string;
+  /** Rendered inside the field, ahead of the value — the ₦ on a price. */
+  prefix?: string;
   onChange: (next: string) => void;
   onEnter: () => void;
 };
@@ -22,31 +27,47 @@ function Field({
   value,
   placeholder,
   type = "text",
+  inputClassName = "text-[17px] font-medium",
+  prefix,
   onChange,
   onEnter,
 }: FieldProps) {
   return (
-    <motion.label variants={listItem} className="mb-4 block">
-      <span className="mb-1.5 block text-xs text-muted">{label}</span>
-      <input
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && onEnter()}
-        className="w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted focus:border-accent"
-      />
+    <motion.label
+      variants={listItem}
+      className="block border-b border-hairline py-4"
+    >
+      <span className="mb-2 block font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+        {label}
+      </span>
+      <span className="flex items-baseline gap-1.5">
+        {prefix && (
+          <span className={`shrink-0 text-faint ${inputClassName}`}>
+            {prefix}
+          </span>
+        )}
+        <input
+          type={type}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && onEnter()}
+          className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-faint ${inputClassName}`}
+        />
+      </span>
     </motion.label>
   );
 }
 
 type Props = {
   item: Item;
+  roomName: string;
   onClose?: () => void;
   onDeleted?: () => void;
 };
 
-export function DetailPane({ item, onClose, onDeleted }: Props) {
+export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
+  const navigate = useNavigate();
   const updateItem = useStore((s) => s.updateItem);
   const removeItem = useStore((s) => s.removeItem);
   const replacePhoto = useStore((s) => s.replacePhoto);
@@ -64,8 +85,11 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // Tracked here rather than read off the store, so a quota failure raised by
+  // some other pane cannot take this one over.
+  const [outOfSpace, setOutOfSpace] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -95,7 +119,11 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
 
     if (pendingPhoto) {
       await replacePhoto(item.id, pendingPhoto);
-      if (useStore.getState().error) return;
+      const failed = useStore.getState();
+      if (failed.error) {
+        if (failed.errorKind === "quota") setOutOfSpace(true);
+        return;
+      }
       clearPending();
     }
 
@@ -108,8 +136,9 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
       });
     }
 
-    setJustSaved(true);
-    window.setTimeout(() => setJustSaved(false), 2000);
+    setSavedAt(
+      new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    );
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -136,47 +165,60 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
     }
   }
 
-  const aspect = isDesktop ? "aspect-[4/3]" : "aspect-square";
-
-  const caption = busy
-    ? "Processing…"
-    : pendingPhoto
-      ? "New photo — save to keep it"
-      : item.photoId
-        ? isDesktop
-          ? "Choose a different photo"
-          : "Replace photo"
-        : isDesktop
-          ? "Choose a photo"
-          : "Add photo";
+  if (outOfSpace) {
+    return (
+      <StorageFull
+        itemName={item.name}
+        onRetry={() => {
+          clearError();
+          setOutOfSpace(false);
+        }}
+        onExport={() => {
+          clearError();
+          navigate("/export");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex h-full flex-col">
-      {onClose && (
-        <motion.button
-          onClick={onClose}
-          aria-label="Back"
-          whileTap={{ scale: 0.95, x: -3 }}
-          transition={snap}
-          className="-ml-1 mb-4 flex items-center gap-1.5 self-start text-sm text-muted transition hover:text-white"
-        >
-          <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
-            <path
-              d="M15 6l-6 6 6 6"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-          Back
-        </motion.button>
-      )}
+      <div className="flex shrink-0 items-center justify-between gap-3 px-[22px] pb-3.5 pt-0.5">
+        {onClose ? (
+          <motion.button
+            onClick={onClose}
+            whileTap={{ scale: 0.94, x: -3 }}
+            transition={snap}
+            className="min-w-0 truncate text-[15px] font-medium text-accent-soft"
+          >
+            ← {roomName}
+          </motion.button>
+        ) : (
+          <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+            {roomName}
+          </span>
+        )}
+
+        <AnimatePresence>
+          {dirty && (
+            <motion.span
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={snap}
+              className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-danger"
+            >
+              Unsaved
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
 
       <motion.div
         variants={listContainer}
         initial="hidden"
         animate="shown"
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 flex-1 overflow-y-auto border-t border-line bg-surface"
       >
         <input
           ref={fileRef}
@@ -192,14 +234,13 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
           variants={listItem}
           onClick={() => fileRef.current?.click()}
           disabled={busy}
-          whileTap={{ scale: 0.99 }}
+          whileTap={{ scale: 0.995 }}
           transition={snap}
-          className={`relative mb-5 block w-full overflow-hidden rounded-2xl disabled:opacity-50 ${
-            pendingPhoto ? "ring-2 ring-accent" : ""
-          }`}
+          className={`relative block w-full overflow-hidden ${
+            isDesktop ? "mx-auto mt-5 w-[calc(100%-3.25rem)] rounded-xl" : ""
+          } ${busy ? "opacity-60" : ""}`}
         >
-          {/* The frame holds its height while the two photos cross-fade. */}
-          <div className={`relative w-full ${aspect}`}>
+          <div className="relative aspect-square w-full">
             <AnimatePresence initial={false}>
               {pendingPreview ? (
                 <motion.img
@@ -229,50 +270,37 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
 
-          <span className="absolute inset-x-0 bottom-0 bg-black/60 py-2 text-center text-xs text-white/90">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={caption}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.15 }}
-                className="inline-block"
-              >
-                {caption}
-              </motion.span>
-            </AnimatePresence>
-          </span>
+            {/* The pill is dark now, and so is half of any photo it lands on,
+                so it carries its own edge to stay a pill. */}
+            {item.photoId && !pendingPreview && (
+              <span className="absolute bottom-3 right-3 rounded-lg border border-line bg-surface/90 px-3 py-2 text-[13px] font-semibold text-ink">
+                {busy ? "Processing…" : "Replace"}
+              </span>
+            )}
+          </div>
         </motion.button>
 
+        {/* Red only ever means gone or unsaved. */}
         <AnimatePresence>
           {pendingPhoto && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={spring}
+              variants={reveal}
+              initial="hidden"
+              animate="shown"
+              exit="exit"
               className="overflow-hidden"
             >
-              <div className="mb-4 flex justify-center">
-                <motion.button
+              <div className="flex items-center justify-between gap-3 border-b border-danger-line bg-danger-bg px-[22px] py-3">
+                <p className="text-[13px] leading-[1.35] text-danger-ink">
+                  New photo. It replaces the old one when you save.
+                </p>
+                <button
                   onClick={clearPending}
-                  whileTap={{ scale: 0.96 }}
-                  transition={snap}
-                  className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-white/80 transition hover:border-red-400 hover:text-red-300"
+                  className="shrink-0 text-[13.5px] font-semibold text-danger"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-                    <path
-                      d="M6 6l12 12M18 6L6 18"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  Discard new photo
-                </motion.button>
+                  Discard
+                </button>
               </div>
             </motion.div>
           )}
@@ -280,115 +308,121 @@ export function DetailPane({ item, onClose, onDeleted }: Props) {
 
         <AnimatePresence>
           {(failure ?? storeError) && (
-            <motion.p
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={spring}
-              className="mb-4 overflow-hidden rounded-xl bg-red-950 px-3.5 py-2.5 text-xs text-red-200"
+            <motion.div
+              variants={reveal}
+              initial="hidden"
+              animate="shown"
+              exit="exit"
+              className="overflow-hidden"
             >
-              {failure ?? storeError}
-            </motion.p>
+              <p className="border-b border-danger-line bg-danger-bg px-[22px] py-3 text-[13px] leading-[1.35] text-danger-ink">
+                {failure ?? storeError}
+              </p>
+            </motion.div>
           )}
         </AnimatePresence>
 
-        <Field label="Item" value={name} onChange={setName} onEnter={save} />
-        <Field label="Value" value={value} onChange={setValue} onEnter={save} />
-        <Field
-          label="Serial"
-          value={serial}
-          placeholder="DCD771C2"
-          onChange={setSerial}
-          onEnter={save}
-        />
-        <Field
-          label="Purchased"
-          type="date"
-          value={purchaseDate}
-          onChange={setPurchaseDate}
-          onEnter={save}
-        />
+        <div className="px-[22px] pb-2">
+          <Field label="Name" value={name} onChange={setName} onEnter={save} />
+          <Field
+            label="Replacement value"
+            value={value}
+            prefix="₦"
+            inputClassName="text-[30px] font-semibold tracking-[-0.03em] tabular-nums"
+            onChange={setValue}
+            onEnter={save}
+          />
+          <div className="flex gap-[22px]">
+            <div className="min-w-0 flex-1">
+              <Field
+                label="Serial"
+                value={serial}
+                placeholder="DCD771C2"
+                inputClassName="font-mono text-[15px]"
+                onChange={setSerial}
+                onEnter={save}
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Field
+                label="Bought"
+                type="date"
+                value={purchaseDate}
+                inputClassName="font-mono text-[15px]"
+                onChange={setPurchaseDate}
+                onEnter={save}
+              />
+            </div>
+          </div>
+
+          <motion.button
+            variants={listItem}
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="pt-[18px] text-[14.5px] font-medium text-accent-soft transition hover:text-accent-soft-hover disabled:text-faint"
+          >
+            {item.photoId ? "Replace photo" : "Add a photo"}
+          </motion.button>
+        </div>
       </motion.div>
 
-      <div className="mt-4 space-y-3 border-t border-line pt-4">
-        <motion.button
-          onClick={save}
-          disabled={!dirty || !name.trim() || busy}
-          whileTap={dirty && !busy ? { scale: 0.98 } : undefined}
-          transition={snap}
-          className={`w-full rounded-xl py-3 text-sm font-medium transition ${
-            justSaved
-              ? "bg-green-700 text-white"
-              : "bg-accent text-white hover:bg-accent-deep disabled:opacity-40"
-          }`}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={justSaved ? "saved" : "save"}
-              variants={swap}
-              initial="hidden"
-              animate="shown"
-              exit="exit"
-              className="inline-block"
-            >
-              {justSaved ? "Saved" : "Save changes"}
-            </motion.span>
-          </AnimatePresence>
-        </motion.button>
+      <div className="shrink-0 border-t border-line bg-surface px-[22px] pb-[calc(1.875rem+env(safe-area-inset-bottom))] pt-3.5">
+        <div className="flex items-center gap-4">
+          <motion.button
+            onClick={save}
+            disabled={!dirty || !name.trim() || busy}
+            whileTap={dirty && !busy ? { scale: 0.98 } : undefined}
+            transition={snap}
+            className="h-[54px] flex-1 rounded-[14px] bg-accent text-base font-semibold text-white transition hover:bg-accent-hover disabled:bg-hairline disabled:text-faint"
+          >
+            Save
+          </motion.button>
 
-        <AnimatePresence mode="wait" initial={false}>
-          {confirming ? (
-            <motion.div
-              key="confirm"
-              variants={swap}
-              initial="hidden"
-              animate="shown"
-              exit="exit"
-              className="flex gap-2"
-            >
-              <motion.button
-                onClick={async () => {
-                  await removeItem(item.id);
-                  onDeleted?.();
-                }}
-                whileTap={{ scale: 0.97 }}
-                transition={snap}
-                className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-medium text-white transition hover:bg-red-500"
-              >
-                Delete for good
-              </motion.button>
-              <motion.button
-                onClick={() => setConfirming(false)}
-                whileTap={{ scale: 0.97 }}
-                transition={snap}
-                className="rounded-xl border border-line px-4 py-2.5 text-sm text-white/80"
-              >
-                Keep
-              </motion.button>
-            </motion.div>
-          ) : (
-            <motion.button
-              key="delete"
-              variants={swap}
-              initial="hidden"
-              animate="shown"
-              exit="exit"
-              onClick={() => setConfirming(true)}
-              className="flex items-center gap-1.5 text-sm text-red-400 transition hover:text-red-300"
-            >
-              <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-                <path
-                  d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Delete
-            </motion.button>
+          {savedAt && !dirty && (
+            <span className="shrink-0 text-sm text-muted">Saved {savedAt}</span>
           )}
-        </AnimatePresence>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {confirming ? (
+              <motion.span
+                key="confirm"
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={snap}
+                className="flex shrink-0 items-center gap-2"
+              >
+                <button
+                  onClick={async () => {
+                    await removeItem(item.id);
+                    onDeleted?.();
+                  }}
+                  className="rounded-[10px] bg-danger-fill px-3 py-2 text-[13px] font-semibold text-white"
+                >
+                  Delete for good
+                </button>
+                <button
+                  onClick={() => setConfirming(false)}
+                  className="rounded-[10px] border border-line px-3 py-2 text-[13px]"
+                >
+                  Keep
+                </button>
+              </motion.span>
+            ) : (
+              <motion.button
+                key="delete"
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={snap}
+                onClick={() => setConfirming(true)}
+                className="shrink-0 px-2 text-[15px] font-medium text-danger"
+              >
+                Delete
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

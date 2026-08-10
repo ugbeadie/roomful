@@ -1,36 +1,25 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createBackup, restoreBackup, type RestoreMode } from "../lib/backup";
+import { download, toCsv } from "../lib/download";
 import { formatNaira } from "../lib/money";
+import { loadSampleHome } from "../lib/seed";
 import { usePhotoUrl } from "../hooks/usePhotoUrl";
-import { grandTotal, itemsInRoom, useStore } from "../lib/store";
+import {
+  grandTotal,
+  itemsInRoom,
+  lastChange,
+  useStore,
+} from "../lib/store";
 import type { Item } from "../lib/types";
 
 function PrintThumb({ item }: { item: Item }) {
   const url = usePhotoUrl(item.photoId);
   return (
-    <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-neutral-300 bg-neutral-100">
+    <div className="h-[46px] w-[46px] shrink-0 overflow-hidden rounded-[3px] border border-paper-line bg-paper-hairline">
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
     </div>
   );
-}
-
-function toCsv(rows: string[][]): string {
-  return rows
-    .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
-    .join("\r\n");
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 export default function ExportView() {
@@ -44,6 +33,7 @@ export default function ExportView() {
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<RestoreMode>("merge");
+  const [showBackup, setShowBackup] = useState(false);
 
   useEffect(() => {
     load();
@@ -53,7 +43,8 @@ export default function ExportView() {
   const filledRooms = rooms.filter(
     (room) => itemsInRoom(items, room.id).length > 0,
   );
-  const emptyCount = rooms.length - filledRooms.length;
+  const empty = items.length === 0;
+  const changed = lastChange(items);
 
   function downloadCsv() {
     const rows: string[][] = [
@@ -71,7 +62,7 @@ export default function ExportView() {
       }
     }
 
-    const blob = new Blob(["\ufeff" + toCsv(rows)], {
+    const blob = new Blob(["﻿" + toCsv(rows)], {
       type: "text/csv;charset=utf-8",
     });
     download(
@@ -128,180 +119,316 @@ export default function ExportView() {
     }
   }
 
+  async function loadSample() {
+    setBusy("Furnishing…");
+    try {
+      await loadSampleHome((done, total) =>
+        setBusy(`Adding item ${done} of ${total}…`),
+      );
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (!loaded) {
     return (
-      <div className="fixed inset-0 grid place-items-center bg-white text-sm text-neutral-500">
-        Loading…
+      <div className="fixed inset-0 grid place-items-center bg-page font-mono text-[11px] uppercase tracking-[0.13em] text-faint">
+        Loading
       </div>
     );
   }
 
-  return (
-    <div className="scroll-light fixed inset-0 overflow-y-auto bg-white text-black print:static print:overflow-visible">
-      <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button
-          onClick={() => navigate(-1)}
-          className="text-sm text-neutral-500 transition hover:text-black"
-        >
-          ← Back
-        </button>
+  const backupBlock = (
+    <div className="flex flex-col gap-3.5">
+      <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-faint">
+        Backup and restore
+      </p>
+      <p className="text-[13.5px] leading-[1.5] text-secondary">
+        Nothing leaves this device on its own. To move your inventory to another
+        phone or laptop, save a file here and open it there.
+      </p>
 
-        <div className="flex gap-2">
-          <button
-            onClick={downloadCsv}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition hover:border-neutral-500"
-          >
-            Download CSV
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white transition hover:bg-accent-deep"
-          >
-            Print / Save as PDF
-          </button>
-        </div>
+      <button
+        onClick={downloadBackup}
+        disabled={Boolean(busy)}
+        className="h-[46px] rounded-[11px] border border-line text-[14.5px] font-medium transition hover:border-secondary disabled:border-hairline disabled:text-faint"
+      >
+        Save backup file
+      </button>
+
+      <div className="flex flex-col gap-2.5 rounded-xl border border-hairline p-3.5">
+        <p className="text-[14.5px] font-semibold">Restore from a file</p>
+
+        <label className="flex items-start gap-2.5">
+          <input
+            type="radio"
+            name="restore-mode"
+            checked={mode === "merge"}
+            onChange={() => setMode("merge")}
+            className="mt-1 accent-accent"
+          />
+          <span>
+            <span className="block text-sm">Merge</span>
+            <span className="block text-[12.5px] leading-[1.4] text-muted">
+              Adds rooms and items. Keeps what's here.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-2.5">
+          <input
+            type="radio"
+            name="restore-mode"
+            checked={mode === "replace"}
+            onChange={() => setMode("replace")}
+            className="mt-1 accent-accent"
+          />
+          <span>
+            <span className="block text-sm text-ink">
+              Replace everything
+            </span>
+            <span className="block text-[12.5px] leading-[1.4] text-danger">
+              Erases the {items.length}{" "}
+              {items.length === 1 ? "item" : "items"} on this device first. Not
+              undoable.
+            </span>
+          </span>
+        </label>
+
+        <label
+          className={`mt-0.5 flex h-11 items-center justify-center rounded-[10px] bg-raised text-sm font-medium transition ${
+            busy
+              ? "text-faint"
+              : "cursor-pointer text-secondary hover:text-ink"
+          }`}
+        >
+          <input
+            type="file"
+            accept="application/json,.json"
+            disabled={Boolean(busy)}
+            onChange={onRestore}
+            className="sr-only"
+          />
+          Choose a file
+        </label>
       </div>
 
-      <div className="mx-auto max-w-3xl px-6 py-10 sm:px-10">
-        <div className="no-print mb-8 space-y-4">
-          <p className="rounded-lg bg-neutral-100 px-4 py-3 text-xs text-neutral-600">
-            <strong>Print / Save as PDF</strong> opens your browser's print
-            dialog — set Destination to <strong>Save as PDF</strong>, then Save.{" "}
-            <strong>Download CSV</strong> gives you a spreadsheet.
+      {busy && <p className="text-[13px] text-secondary">{busy}</p>}
+      {notice && <p className="text-[13px] text-ink">{notice}</p>}
+      {problem && <p className="text-[13px] text-danger-ink">{problem}</p>}
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-page text-ink lg:flex-row print:static print:block print:overflow-visible print:bg-paper">
+      <aside className="no-print flex shrink-0 flex-col gap-3.5 px-[26px] pb-5 pt-[calc(1rem+env(safe-area-inset-top))] lg:w-90 lg:gap-[26px] lg:overflow-y-auto lg:pb-[22px] lg:pt-[26px]">
+        <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:gap-5">
+          <button
+            onClick={() => navigate(-1)}
+            className="text-sm font-medium text-secondary transition hover:text-ink"
+          >
+            ← Back to rooms
+          </button>
+          <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-faint">
+            <span className="lg:hidden">Screen only</span>
+            <span className="hidden lg:inline">
+              Screen only — none of this prints
+            </span>
           </p>
-
-          <section className="rounded-xl border border-neutral-300 p-5">
-            <h2 className="text-base font-medium">
-              Move this inventory to another device
-            </h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Nothing is stored on a server, so each device keeps its own copy.
-              A backup file carries everything — rooms, items and photos — to a
-              different phone or laptop.
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                onClick={downloadBackup}
-                disabled={Boolean(busy)}
-                className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white transition hover:bg-neutral-700 disabled:opacity-40"
-              >
-                Download backup
-              </button>
-
-              <label
-                className={`rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition ${
-                  busy
-                    ? "opacity-40"
-                    : "cursor-pointer hover:border-neutral-500"
-                }`}
-              >
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  disabled={Boolean(busy)}
-                  onChange={onRestore}
-                  onClick={(e) => e.stopPropagation()}
-                  className="sr-only"
-                />
-                {mode === "replace"
-                  ? "Replace with backup"
-                  : "Restore from backup"}
-              </label>
-            </div>
-
-            <label className="mt-3 flex items-start gap-2 text-xs text-neutral-600">
-              <input
-                type="checkbox"
-                checked={mode === "replace"}
-                onChange={(e) =>
-                  setMode(e.target.checked ? "replace" : "merge")
-                }
-                className="mt-0.5"
-              />
-              <span>
-                Wipe this device first, then restore. Use this when moving an
-                inventory across and you want an exact copy.
-              </span>
-            </label>
-
-            {busy && <p className="mt-3 text-sm text-neutral-600">{busy}</p>}
-            {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
-            {problem && <p className="mt-3 text-sm text-red-600">{problem}</p>}
-
-            <p className="mt-4 text-xs text-neutral-500">
-              {mode === "replace"
-                ? "Everything currently on this device will be deleted before the backup is loaded."
-                : "Merging keeps what is already here. Rooms with the same name are combined rather than duplicated."}
-            </p>
-          </section>
         </div>
 
-        <header className="mb-8 border-b border-neutral-300 pb-4">
-          <h1 className="text-2xl font-medium tracking-tight">
-            Home contents inventory
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            {items.length} {items.length === 1 ? "item" : "items"} across{" "}
-            {filledRooms.length} {filledRooms.length === 1 ? "room" : "rooms"} ·
-            prepared {today}
-            {emptyCount > 0 && (
-              <span className="no-print">
-                {" "}
-                · {emptyCount} empty {emptyCount === 1 ? "room" : "rooms"} not
-                listed
-              </span>
-            )}
-          </p>
-          <p className="mt-3 text-3xl font-medium">
-            {formatNaira(grandTotal(items))}
-          </p>
-        </header>
+        <div className="flex flex-col gap-2.5 lg:gap-[11px]">
+          <div className="flex gap-2.5 lg:flex-col lg:gap-[11px]">
+            <button
+              onClick={() => window.print()}
+              disabled={empty}
+              className="h-12 flex-1 rounded-xl bg-accent text-[15px] font-semibold text-white transition hover:bg-accent-hover disabled:bg-hairline disabled:text-faint lg:h-[50px]"
+            >
+              {/* Visibly off, not hidden. */}
+              <span className="lg:hidden">Save as PDF</span>
+              <span className="hidden lg:inline">Print or save as PDF</span>
+            </button>
+            <button
+              onClick={downloadCsv}
+              disabled={empty}
+              className="h-12 w-[110px] rounded-xl border border-line text-[15px] font-medium transition hover:border-secondary disabled:border-hairline disabled:text-faint lg:h-[50px] lg:w-full"
+            >
+              <span className="lg:hidden">CSV</span>
+              <span className="hidden lg:inline">Download CSV</span>
+            </button>
+          </div>
 
-        {rooms.map((room) => {
-          const roomItems = itemsInRoom(items, room.id);
-          if (roomItems.length === 0) return null;
-          const subtotal = roomItems.reduce((sum, i) => sum + i.valueNaira, 0);
+          {empty && (
+            <p className="text-[13px] leading-[1.45] text-muted">
+              Both switch on as soon as there's one item.
+            </p>
+          )}
+        </div>
 
-          return (
-            <section key={room.id} className="mb-8">
-              <div className="mb-2 flex items-baseline justify-between border-b border-neutral-200 pb-1">
-                <h2 className="text-lg font-medium">{room.name}</h2>
-                <span className="text-sm text-neutral-600">
-                  {roomItems.length} {roomItems.length === 1 ? "item" : "items"}{" "}
-                  · {formatNaira(subtotal)}
-                </span>
+        <div className="hidden h-px bg-hairline lg:block" />
+
+        {/* On a phone the backup block is a drawer; on a laptop it is just
+            the rest of the column. */}
+        <button
+          onClick={() => setShowBackup((open) => !open)}
+          className="flex items-center justify-between rounded-xl border border-hairline px-3.5 py-3 lg:hidden"
+        >
+          <span className="text-[13.5px] text-secondary">
+            Backup and restore
+          </span>
+          <span className="text-lg text-faint">
+            {showBackup ? "⌄" : "›"}
+          </span>
+        </button>
+
+        <div className={showBackup ? "lg:contents" : "hidden lg:contents"}>
+          {backupBlock}
+        </div>
+
+        <p className="mt-auto hidden font-mono text-[11px] leading-[1.5] text-faint lg:block">
+          {items.length} {items.length === 1 ? "item" : "items"} ·{" "}
+          {rooms.length} {rooms.length === 1 ? "room" : "rooms"}
+          {changed && (
+            <>
+              <br />
+              Last change{" "}
+              {new Date(changed).toLocaleString("en-GB", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </>
+          )}
+        </p>
+      </aside>
+
+      <div className="desk min-h-0 flex-1 overflow-y-auto bg-desk p-4 lg:px-10 lg:py-[34px] print:overflow-visible">
+        <p className="no-print mb-3.5 hidden font-mono text-[10px] uppercase tracking-[0.13em] text-secondary lg:block">
+          This page is the PDF
+        </p>
+
+        <div className="paper scroll-light mx-auto max-w-[820px] rounded-sm bg-paper p-6 text-paper-ink shadow-[0_18px_40px_-14px_#00000066] sm:p-10 lg:px-[52px] lg:py-[46px]">
+          {empty ? (
+            <div className="flex flex-col items-center gap-[18px] py-16 text-center">
+              <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-paper-faint">
+                Home contents inventory
+              </p>
+              <h1 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-pretty">
+                The report is empty because the inventory is.
+              </h1>
+              <p className="max-w-sm text-[14.5px] leading-[1.5] text-paper-secondary text-pretty">
+                Photograph one thing and it appears here, under its room, with
+                today's date on it.
+              </p>
+              <button
+                onClick={() => navigate("/")}
+                className="mt-1.5 h-12 rounded-xl bg-accent px-[22px] text-[15px] font-semibold text-white transition hover:bg-accent-hover"
+              >
+                Photograph something
+              </button>
+              {/* On paper the link has to be the deep ultramarine — the lifted
+                  tint the rest of the app uses would vanish on white. */}
+              <button
+                onClick={loadSample}
+                disabled={Boolean(busy)}
+                className="text-[14.5px] font-medium text-accent transition hover:text-accent-hover disabled:text-paper-faint"
+              >
+                {busy ?? "Or load a sample home"}
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Side by side on paper; stacked on a phone, where the title
+                  would otherwise wrap to three lines beside the figure. */}
+              <header className="flex flex-col gap-3 border-b-2 border-paper-ink pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:pb-4">
+                <div className="min-w-0">
+                  <h1 className="text-lg font-semibold tracking-[-0.02em] sm:text-[25px]">
+                    Home contents inventory
+                  </h1>
+                  <p className="mt-1 text-[11.5px] text-paper-secondary sm:mt-1.5 sm:text-[13px]">
+                    Prepared {today} · {items.length}{" "}
+                    {items.length === 1 ? "item" : "items"} in{" "}
+                    {filledRooms.length}{" "}
+                    {filledRooms.length === 1 ? "room" : "rooms"} · values in
+                    naira
+                  </p>
+                </div>
+                <div className="shrink-0 sm:text-right">
+                  <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.13em] text-paper-muted sm:mb-1.5">
+                    Total
+                  </p>
+                  <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums sm:text-[26px]">
+                    {formatNaira(grandTotal(items))}
+                  </p>
+                </div>
+              </header>
+
+              {rooms.map((room) => {
+                const roomItems = itemsInRoom(items, room.id);
+                if (roomItems.length === 0) return null;
+                const subtotal = roomItems.reduce(
+                  (sum, i) => sum + i.valueNaira,
+                  0,
+                );
+
+                return (
+                  <section key={room.id}>
+                    <div className="flex items-baseline justify-between gap-4 border-b border-paper-line pb-2 pt-5">
+                      <h2 className="truncate text-[15px] font-semibold uppercase tracking-[0.02em]">
+                        {room.name}
+                      </h2>
+                      <span className="shrink-0 text-[15px] font-semibold tabular-nums">
+                        {formatNaira(subtotal)}
+                      </span>
+                    </div>
+
+                    {roomItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="print-row flex items-center gap-4 border-b border-paper-hairline py-2.5"
+                      >
+                        <PrintThumb item={item} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">
+                            {item.name}
+                          </p>
+                          {/* Only when there is something to say — a column of
+                              dashes reads as missing data, not as absent. */}
+                          {(item.serial || item.purchaseDate) && (
+                            <p className="mt-0.5 font-mono text-[11px] leading-[1.4] text-paper-muted">
+                              {[
+                                item.serial,
+                                item.purchaseDate &&
+                                  `bought ${item.purchaseDate}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                        <span className="shrink-0 text-[15px] font-semibold tabular-nums">
+                          {formatNaira(item.valueNaira)}
+                        </span>
+                      </div>
+                    ))}
+                  </section>
+                );
+              })}
+
+              <div className="mt-[22px] flex items-center justify-between gap-4 border-t-2 border-paper-ink pt-3.5">
+                <p className="text-[15px] font-semibold">Total, all rooms</p>
+                <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">
+                  {formatNaira(grandTotal(items))}
+                </p>
               </div>
 
-              {roomItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="print-row flex items-center gap-3 border-b border-neutral-100 py-2"
-                >
-                  <PrintThumb item={item} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm">{item.name}</p>
-                    {(item.serial || item.purchaseDate) && (
-                      <p className="text-xs text-neutral-500">
-                        {[item.serial, item.purchaseDate]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-sm tabular-nums">
-                    {formatNaira(item.valueNaira)}
-                  </span>
-                </div>
-              ))}
-            </section>
-          );
-        })}
-
-        <p className="mt-10 border-t border-neutral-300 pt-4 text-xs text-neutral-500">
-          Compiled with Roomful. Values are owner estimates, not a professional
-          valuation.
-        </p>
+              <p className="mt-4 font-mono text-[10.5px] leading-[1.5] text-paper-faint">
+                Values are the owner's estimate of replacement cost.
+                Photographs were taken on the device that holds this record.
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

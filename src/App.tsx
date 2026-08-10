@@ -6,9 +6,11 @@ import { ItemsPane } from "./components/ItemsPane";
 import { DetailPane } from "./components/DetailPane";
 import { CaptureSheet } from "./components/CaptureSheet";
 import { EmptyState } from "./components/EmptyState";
+import { SkeletonScreen } from "./components/Skeletons";
+import { TopBar } from "./components/TopBar";
 import { useIsDesktop } from "./hooks/useMediaQuery";
 import { glide, spring } from "./lib/motion";
-import { itemsInRoom, useStore } from "./lib/store";
+import { grandTotal, itemsInRoom, useStore } from "./lib/store";
 
 const paneVariants = {
   enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 40 : -40 }),
@@ -19,6 +21,9 @@ const paneVariants = {
     transition: { duration: 0.18 },
   }),
 };
+
+/** Capture can arrive with a name already in mind — from a search that missed. */
+export type CaptureRequest = { initialName?: string };
 
 export default function App() {
   const { roomId, itemId } = useParams();
@@ -32,7 +37,7 @@ export default function App() {
   const removeRoom = useStore((s) => s.removeRoom);
   const renameRoom = useStore((s) => s.renameRoom);
 
-  const [capturing, setCapturing] = useState(false);
+  const [capturing, setCapturing] = useState<CaptureRequest | null>(null);
 
   // Mobile panes stack rooms → items → detail. Which way the incoming pane
   // slides in from depends on whether we went deeper or came back.
@@ -52,22 +57,11 @@ export default function App() {
     }
   }, [isDesktop, loaded, roomId, rooms, navigate]);
 
-  if (!loaded) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.15 }}
-        className="grid h-full place-items-center text-sm text-muted"
-      >
-        Loading…
-      </motion.div>
-    );
-  }
+  if (!loaded) return <SkeletonScreen />;
 
   if (rooms.length === 0) {
     return (
-      <div className="h-full px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]">
+      <div className="h-full pt-[env(safe-area-inset-top)]">
         <EmptyState onCreated={(id) => navigate(`/r/${id}`)} />
       </div>
     );
@@ -75,6 +69,7 @@ export default function App() {
 
   const room = rooms.find((r) => r.id === roomId);
   const item = items.find((i) => i.id === itemId);
+  const itemRoom = item ? rooms.find((r) => r.id === item.roomId) : undefined;
 
   const roomsPane = (
     <RoomsPane
@@ -89,10 +84,13 @@ export default function App() {
   const itemsPane = room ? (
     <ItemsPane
       room={room}
+      rooms={rooms}
+      allItems={items}
       items={itemsInRoom(items, room.id)}
       activeItemId={itemId}
       onSelect={(id) => navigate(`/r/${room.id}/${id}`)}
-      onCapture={() => setCapturing(true)}
+      onSelectElsewhere={(rid, iid) => navigate(`/r/${rid}/${iid}`)}
+      onCapture={(req) => setCapturing(req ?? {})}
       onBack={isDesktop ? undefined : () => navigate("/")}
       onRenameRoom={(name) => renameRoom(room.id, name)}
       onDeleteRoom={async () => {
@@ -102,58 +100,80 @@ export default function App() {
     />
   ) : null;
 
+  const placeholder = (text: string) => (
+    <div className="grid h-full place-items-center px-6">
+      <p className="max-w-[26ch] text-center font-mono text-[11px] uppercase leading-[1.9] tracking-[0.14em] text-faint">
+        {text}
+      </p>
+    </div>
+  );
+
   return (
     <>
       {isDesktop ? (
-        <div className="grid h-full grid-cols-[190px_minmax(0,1fr)_320px] gap-6 p-6">
-          <div className="min-h-0">{roomsPane}</div>
+        <div className="flex h-full flex-col">
+          <TopBar
+            total={grandTotal(items)}
+            onExport={() => navigate("/export")}
+          />
 
-          <div className="min-h-0 border-x border-line px-6">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={room?.id ?? "none"}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
-                className="h-full"
-              >
-                {itemsPane ?? (
-                  <p className="text-sm text-muted">Pick a room.</p>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
+          {/* Flush panes: no gap, no container padding. Each pane draws the
+              rule on its own right edge and owns its internal scroll. */}
+          <div className="flex min-h-0 flex-1">
+            <div className="min-h-0 w-72 shrink-0 border-r border-line bg-surface">
+              {roomsPane}
+            </div>
 
-          <div className="min-h-0">
-            <AnimatePresence mode="wait" initial={false}>
-              {item ? (
+            {/* The items take the room that is going spare; the form is a
+                form, and stays a form's width. */}
+            <div className="min-h-0 min-w-0 flex-1 border-r border-line">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, x: 14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={spring}
+                  key={room?.id ?? "none"}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
                   className="h-full"
                 >
-                  <DetailPane
-                    item={item}
-                    onDeleted={() => navigate(`/r/${roomId}`, { replace: true })}
-                  />
+                  {itemsPane ?? placeholder("No room selected")}
                 </motion.div>
-              ) : (
-                <motion.p
-                  key="none"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="text-sm text-muted"
-                >
-                  Select an item to edit its details.
-                </motion.p>
-              )}
-            </AnimatePresence>
+              </AnimatePresence>
+            </div>
+
+            <div className="min-h-0 w-100 shrink-0 bg-surface">
+              <AnimatePresence mode="wait" initial={false}>
+                {item ? (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={spring}
+                    className="h-full"
+                  >
+                    <DetailPane
+                      item={item}
+                      roomName={itemRoom?.name ?? "Room"}
+                      onDeleted={() =>
+                        navigate(`/r/${roomId}`, { replace: true })
+                      }
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="none"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="h-full"
+                  >
+                    {placeholder("Select an item to edit")}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       ) : (
@@ -166,11 +186,12 @@ export default function App() {
               initial="enter"
               animate="center"
               exit="exit"
-              className="absolute inset-0 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]"
+              className="absolute inset-0 pt-[env(safe-area-inset-top)]"
             >
               {item ? (
                 <DetailPane
                   item={item}
+                  roomName={itemRoom?.name ?? "Room"}
                   onClose={() => navigate(`/r/${roomId}`)}
                   onDeleted={() => navigate(`/r/${roomId}`, { replace: true })}
                 />
@@ -186,7 +207,11 @@ export default function App() {
 
       <AnimatePresence>
         {capturing && room && (
-          <CaptureSheet room={room} onClose={() => setCapturing(false)} />
+          <CaptureSheet
+            room={room}
+            initialName={capturing.initialName}
+            onClose={() => setCapturing(null)}
+          />
         )}
       </AnimatePresence>
     </>

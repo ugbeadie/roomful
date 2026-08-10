@@ -1,14 +1,70 @@
 @import "tailwindcss";
 
-@theme {
-  --color-page: #0a0a0a;
-  --color-panel: #1c1c1c;
-  --color-line: #3a3a3a;
-  --color-muted: #8a8a8a;
-  --color-accent: #2563eb;
-  --color-accent-deep: #1d4ed8;
-  --color-accent-soft: #93b4fd;
-  --color-accent-surface: #12294f;
+/* `static` keeps every token in the output. Required here: components read
+   --color-* from raw var() in SVG stroke attributes and inline gradients,
+   which Tailwind's class scanner cannot see. Without it a token survives only
+   as a side effect of some *other* utility using it. */
+@theme static {
+  /* ── Surfaces ──────────────────────────────────────────────
+     Values come from the design's own dark screens — the capture
+     viewfinder and the export chrome — so the whole app now speaks the
+     language it already used for its one dark room. */
+  --color-page: #0c0d0f; /* app bg + the recessed middle column */
+  --color-surface: #15181c; /* rooms pane, detail pane, top bar */
+  --color-raised: #1b1e22; /* inputs and cards sitting on a pane */
+  --color-line: #34383e; /* structural rules: pane borders, card edges */
+  --color-hairline: #26292e; /* in-list separators AND hover/press wash */
+
+  /* ── Ink ───────────────────────────────────────────────────── */
+  --color-ink: #f2f2ef;
+  --color-secondary: #b9bbb6; /* secondary prose */
+  --color-muted: #8a8d88; /* labels, meta, counts */
+  --color-faint: #7a7d78; /* placeholders, disabled, tertiary */
+  --color-ghost: #5a5d58; /* a zero total, a dimmed figure */
+
+  /* ── Accent — only ever the next action ────────────────────
+     The fill keeps the design's ultramarine; text and links use the
+     lifted tint, because #2b37d6 on near-black is unreadable. */
+  --color-accent: #2b37d6; /* fills */
+  --color-accent-hover: #3d49e8; /* fill hover — lighter, not deeper */
+  --color-accent-soft: #8da0ff; /* accent text and links */
+  --color-accent-soft-hover: #b3c0ff;
+  --color-accent-tint: #171b3a; /* selected row */
+  --color-accent-tint-line: #2b3163;
+
+  /* ── Red — only ever gone or unsaved ───────────────────────── */
+  --color-danger: #d4553f; /* text and borders on dark */
+  --color-danger-fill: #a32e1c; /* destructive button, white text */
+  --color-danger-bg: #2a1512;
+  --color-danger-line: #4a241d;
+  --color-danger-ink: #e5a99d;
+
+  /* ── The printed page ──────────────────────────────────────
+     The export sheet stays light whatever the app does — it is the PDF,
+     and it prints. It gets its own scale so `text-ink` flipping to
+     near-white can never reach it. */
+  --color-paper: #ffffff;
+  --color-paper-ink: #191a1c;
+  --color-paper-secondary: #4a4c46;
+  --color-paper-muted: #6f7169;
+  --color-paper-faint: #8b8d85;
+  --color-paper-line: #c9cac4;
+  --color-paper-hairline: #eaeae5;
+  --color-desk: #2a2d31; /* the surface the page rests on */
+
+  /* ── Type ──────────────────────────────────────────────────── */
+  --font-sans:
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono--font-feature-settings: "tnum";
+}
+
+:root {
+  /* Dark native widgets — the date field's calendar icon depends on this. */
+  color-scheme: dark;
 }
 
 html,
@@ -17,16 +73,11 @@ body,
   height: 100%;
 }
 
+/* Preflight already inherits --font-sans, so no font-family here. */
 body {
   background: var(--color-page);
-  color: white;
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
   overflow-x: hidden;
   overscroll-behavior-y: none;
 }
@@ -52,7 +103,7 @@ label:has(input:disabled),
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.08) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.1) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -66,33 +117,65 @@ label:has(input:disabled),
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.1);
   border-radius: 999px;
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.18);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.24);
+  background: rgb(255 255 255 / 0.28);
 }
 
-/* The export sheet is a light surface and needs the inverse thumb. */
+/* The printed page is the only light surface left, so it is the only place
+   that needs the inverse thumb. `scrollbar-color` inherits, but the
+   ::-webkit-scrollbar pseudo-elements are matched per element and do not, so
+   every rule needs its descendant twin. */
+.scroll-light,
+.scroll-light * {
+  scrollbar-color: rgb(25 26 28 / 0.16) transparent;
+}
+
 .scroll-light {
-  scrollbar-color: rgb(0 0 0 / 0.12) transparent;
+  color-scheme: light;
 }
 
-.scroll-light::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 0.12);
+.scroll-light::-webkit-scrollbar-thumb,
+.scroll-light *::-webkit-scrollbar-thumb {
+  background: rgb(25 26 28 / 0.16);
 }
 
-.scroll-light:hover::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 0.2);
+.scroll-light:hover::-webkit-scrollbar-thumb,
+.scroll-light *:hover::-webkit-scrollbar-thumb {
+  background: rgb(25 26 28 / 0.26);
 }
 
-.scroll-light::-webkit-scrollbar-thumb:hover {
-  background: rgb(0 0 0 / 0.32);
+.scroll-light::-webkit-scrollbar-thumb:hover,
+.scroll-light *::-webkit-scrollbar-thumb:hover {
+  background: rgb(25 26 28 / 0.38);
+}
+
+/* Loading placeholders. The reduced-motion block below flattens this. */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    105deg,
+    var(--color-raised) 0%,
+    #262a30 42%,
+    var(--color-raised) 78%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -115,6 +198,10 @@ label:has(input:disabled),
   }
 }
 
+/* This block is deliberately UNLAYERED. `@import "tailwindcss"` declares
+   `@layer theme, base, components, utilities`, and unlayered CSS beats every
+   layer regardless of specificity — which is what lets these rules override
+   utilities at print time. Do not wrap it in @layer. */
 @media print {
   html,
   body,
@@ -140,6 +227,22 @@ label:has(input:disabled),
   img {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* The export screen is a dark desk holding a white page. At print time the
+     desk disappears and the page becomes the sheet. */
+  .desk {
+    background: white !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .paper {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
   }
 
   @page {
