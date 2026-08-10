@@ -297,7 +297,7 @@ export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
                 </p>
                 <button
                   onClick={clearPending}
-                  className="shrink-0 text-[13.5px] font-semibold text-danger"
+                  className="shrink-0 text-[13.5px] font-semibold text-danger-ink"
                 >
                   Discard
                 </button>

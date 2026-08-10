@@ -134,7 +134,7 @@ export function CaptureSheet({ room, onClose, initialName }: Props) {
         animate={isCard ? { opacity: 1, y: 0, scale: 1 } : { y: 0 }}
         exit={isCard ? { opacity: 0, y: 14, scale: 0.97 } : { y: "100%" }}
         transition={glide}
-        className={`flex h-full w-full flex-col sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:overflow-hidden sm:rounded-2xl ${
+        className={`flex h-full w-full flex-col sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line ${
           outOfSpace ? "bg-surface text-ink" : "bg-page text-ink"
         }`}
       >

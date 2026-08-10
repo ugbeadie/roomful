@@ -102,7 +102,7 @@ export default function App() {
 
   const placeholder = (text: string) => (
     <div className="grid h-full place-items-center px-6">
-      <p className="max-w-[26ch] text-center font-mono text-[11px] uppercase leading-[1.9] tracking-[0.14em] text-faint">
+      <p className="max-w-[26ch] text-center font-mono text-[11px] uppercase leading-[1.9] tracking-[0.14em] text-muted">
         {text}
       </p>
     </div>

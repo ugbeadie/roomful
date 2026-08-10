@@ -90,7 +90,7 @@ export function StorageFull({ itemName, onRetry, onExport }: Props) {
             {items.length} {items.length === 1 ? "item" : "items"}
           </p>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-hairline">
+        <div className="h-2.5 overflow-hidden rounded-full bg-line">
           <div className="h-full bg-danger" style={{ width: `${filled}%` }} />
         </div>
         <p className="font-mono text-[11.5px] leading-[1.5] text-muted">

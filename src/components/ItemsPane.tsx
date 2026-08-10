@@ -284,7 +284,7 @@ export function ItemsPane({
 
   if (!isDesktop) {
     return (
-      <div className="relative flex h-full flex-col">
+      <div className="relative flex h-full flex-col ">
         {searching ? (
           <div className="shrink-0 px-[22px] pb-[18px] pt-0.5">
             {searchField}
@@ -386,30 +386,23 @@ export function ItemsPane({
         {/* The shutter sits where the thumb already is. It steps aside while
             searching — that screen has its own two exits. */}
         {!searching && (
-          <>
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-surface from-[62%] to-transparent"
-              aria-hidden
-            />
-
-            <motion.button
-              onClick={() => onCapture()}
-              aria-label="Photograph an item"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: 420,
-                damping: 20,
-                delay: 0.1,
-              }}
-              whileTap={{ scale: 0.88 }}
-              style={{ bottom: "calc(2.125rem + env(safe-area-inset-bottom))" }}
-              className="absolute right-6 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent text-white shadow-[0_10px_24px_-6px_rgba(43,55,214,.55)] active:bg-accent-hover"
-            >
-              <CameraIcon className="h-[26px] w-[26px]" />
-            </motion.button>
-          </>
+          <motion.button
+            onClick={() => onCapture()}
+            aria-label="Photograph an item"
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{
+              type: "spring",
+              stiffness: 420,
+              damping: 20,
+              delay: 0.1,
+            }}
+            whileTap={{ scale: 0.88 }}
+            style={{ bottom: "calc(2.125rem + env(safe-area-inset-bottom))" }}
+            className="absolute right-6 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent text-white shadow-[0_10px_24px_-6px_rgba(43,55,214,.55)] active:bg-accent-hover"
+          >
+            <CameraIcon className="h-[26px] w-[26px]" />
+          </motion.button>
         )}
       </div>
     );
@@ -483,7 +476,7 @@ export function ItemsPane({
         </div>
 
         {searched && (
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.13em] text-faint">
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
             Searched {allItems.length}{" "}
             {allItems.length === 1 ? "item" : "items"} in {rooms.length}{" "}
             {rooms.length === 1 ? "room" : "rooms"}

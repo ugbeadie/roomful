@@ -113,7 +113,7 @@ export function EmptyState({ onCreated }: Props) {
                     setNaming(false);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-[14px] border border-line bg-surface px-3.5 py-3 text-base outline-none placeholder:text-faint focus:border-accent"
+                className="min-w-0 flex-1 rounded-[14px] border border-line bg-surface px-3.5 py-3 text-base outline-none placeholder:text-faint focus:border-accent-soft"
               />
               <motion.button
                 type="submit"

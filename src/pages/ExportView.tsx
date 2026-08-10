@@ -166,7 +166,7 @@ export default function ExportView() {
             name="restore-mode"
             checked={mode === "merge"}
             onChange={() => setMode("merge")}
-            className="mt-1 accent-accent"
+            className="mt-1 accent-accent-soft"
           />
           <span>
             <span className="block text-sm">Merge</span>
@@ -182,7 +182,7 @@ export default function ExportView() {
             name="restore-mode"
             checked={mode === "replace"}
             onChange={() => setMode("replace")}
-            className="mt-1 accent-accent"
+            className="mt-1 accent-accent-soft"
           />
           <span>
             <span className="block text-sm text-ink">
@@ -310,7 +310,7 @@ export default function ExportView() {
         <div className="paper scroll-light mx-auto max-w-[820px] rounded-sm bg-paper p-6 text-paper-ink shadow-[0_18px_40px_-14px_#00000066] sm:p-10 lg:px-[52px] lg:py-[46px]">
           {empty ? (
             <div className="flex flex-col items-center gap-[18px] py-16 text-center">
-              <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-paper-faint">
+              <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-paper-muted">
                 Home contents inventory
               </p>
               <h1 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-pretty">
@@ -422,7 +422,7 @@ export default function ExportView() {
                 </p>
               </div>
 
-              <p className="mt-4 font-mono text-[10.5px] leading-[1.5] text-paper-faint">
+              <p className="mt-4 font-mono text-[10.5px] leading-[1.5] text-paper-muted">
                 Values are the owner's estimate of replacement cost.
                 Photographs were taken on the device that holds this record.
               </p>

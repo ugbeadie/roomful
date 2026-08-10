@@ -75,7 +75,7 @@ export function RoomsPane({
               setAdding(false);
             }
           }}
-          className="min-w-0 flex-1 rounded-[10px] border border-line bg-surface px-3 py-2.5 text-sm outline-none placeholder:text-faint focus:border-accent"
+          className="min-w-0 flex-1 rounded-[10px] border border-line bg-raised px-3 py-2.5 text-sm outline-none placeholder:text-faint focus:border-accent-soft"
         />
         <motion.button
           type="submit"
@@ -231,7 +231,7 @@ export function RoomsPane({
                   <motion.span
                     layoutId="room-active"
                     transition={spring}
-                    className="absolute inset-0 border-l-[3px] border-accent bg-accent-tint"
+                    className="absolute inset-0 border-l-[3px] border-accent-soft bg-accent-tint"
                   />
                 )}
 

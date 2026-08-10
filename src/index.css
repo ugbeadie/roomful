@@ -1,48 +1,37 @@
 @import "tailwindcss";
 
-/* `static` keeps every token in the output. Required here: components read
-   --color-* from raw var() in SVG stroke attributes and inline gradients,
-   which Tailwind's class scanner cannot see. Without it a token survives only
-   as a side effect of some *other* utility using it. */
+/* `static` because some colours are read from raw var() in SVG attributes,
+   which Tailwind's class scanner cannot see and would otherwise prune. */
 @theme static {
-  /* ── Surfaces ──────────────────────────────────────────────
-     Values come from the design's own dark screens — the capture
-     viewfinder and the export chrome — so the whole app now speaks the
-     language it already used for its one dark room. */
-  --color-page: #0c0d0f; /* app bg + the recessed middle column */
-  --color-surface: #15181c; /* rooms pane, detail pane, top bar */
-  --color-raised: #1b1e22; /* inputs and cards sitting on a pane */
-  --color-line: #34383e; /* structural rules: pane borders, card edges */
-  --color-hairline: #26292e; /* in-list separators AND hover/press wash */
+  --color-page: #0c0d0f;
+  --color-surface: #15181c;
+  --color-raised: #1b1e22;
+  --color-line: #34383e;
+  --color-hairline: #26292e;
 
-  /* ── Ink ───────────────────────────────────────────────────── */
   --color-ink: #f2f2ef;
-  --color-secondary: #b9bbb6; /* secondary prose */
-  --color-muted: #8a8d88; /* labels, meta, counts */
-  --color-faint: #7a7d78; /* placeholders, disabled, tertiary */
-  --color-ghost: #5a5d58; /* a zero total, a dimmed figure */
+  --color-secondary: #b9bbb6;
+  --color-muted: #8a8d88;
+  --color-faint: #7a7d78;
+  --color-ghost: #6f7269;
 
-  /* ── Accent — only ever the next action ────────────────────
-     The fill keeps the design's ultramarine; text and links use the
-     lifted tint, because #2b37d6 on near-black is unreadable. */
-  --color-accent: #2b37d6; /* fills */
-  --color-accent-hover: #3d49e8; /* fill hover — lighter, not deeper */
-  --color-accent-soft: #8da0ff; /* accent text and links */
+  /* `accent` is for fills only — on near-black it is 2.4:1 as text.
+     Anything that reads as text or a border uses `accent-soft`. */
+  --color-accent: #2b37d6;
+  --color-accent-hover: #3d49e8;
+  --color-accent-soft: #8da0ff;
   --color-accent-soft-hover: #b3c0ff;
-  --color-accent-tint: #171b3a; /* selected row */
+  --color-accent-tint: #171b3a;
   --color-accent-tint-line: #2b3163;
 
-  /* ── Red — only ever gone or unsaved ───────────────────────── */
-  --color-danger: #d4553f; /* text and borders on dark */
-  --color-danger-fill: #a32e1c; /* destructive button, white text */
+  --color-danger: #e2694f;
+  --color-danger-fill: #a32e1c;
   --color-danger-bg: #2a1512;
   --color-danger-line: #4a241d;
   --color-danger-ink: #e5a99d;
 
-  /* ── The printed page ──────────────────────────────────────
-     The export sheet stays light whatever the app does — it is the PDF,
-     and it prints. It gets its own scale so `text-ink` flipping to
-     near-white can never reach it. */
+  /* The export sheet is the PDF, so it stays light whatever the app does.
+     It needs its own scale — `ink` is near-white and would print blank. */
   --color-paper: #ffffff;
   --color-paper-ink: #191a1c;
   --color-paper-secondary: #4a4c46;
@@ -50,9 +39,8 @@
   --color-paper-faint: #8b8d85;
   --color-paper-line: #c9cac4;
   --color-paper-hairline: #eaeae5;
-  --color-desk: #2a2d31; /* the surface the page rests on */
+  --color-desk: #2a2d31;
 
-  /* ── Type ──────────────────────────────────────────────────── */
   --font-sans:
     "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
@@ -63,7 +51,6 @@
 }
 
 :root {
-  /* Dark native widgets — the date field's calendar icon depends on this. */
   color-scheme: dark;
 }
 
@@ -73,7 +60,6 @@ body,
   height: 100%;
 }
 
-/* Preflight already inherits --font-sans, so no font-family here. */
 body {
   background: var(--color-page);
   color: var(--color-ink);
@@ -129,10 +115,8 @@ label:has(input:disabled),
   background: rgb(255 255 255 / 0.28);
 }
 
-/* The printed page is the only light surface left, so it is the only place
-   that needs the inverse thumb. `scrollbar-color` inherits, but the
-   ::-webkit-scrollbar pseudo-elements are matched per element and do not, so
-   every rule needs its descendant twin. */
+/* For the printed page, the one light surface left. `scrollbar-color` inherits
+   but ::-webkit-scrollbar does not, so every rule needs its descendant twin. */
 .scroll-light,
 .scroll-light * {
   scrollbar-color: rgb(25 26 28 / 0.16) transparent;
@@ -157,7 +141,6 @@ label:has(input:disabled),
   background: rgb(25 26 28 / 0.38);
 }
 
-/* Loading placeholders. The reduced-motion block below flattens this. */
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -167,12 +150,14 @@ label:has(input:disabled),
   }
 }
 
+/* Built from `line`, not `raised` — these bars sit on a `surface` card, where
+   a raised-on-surface step is 1.09:1 and reads as an empty box. */
 .shimmer {
   background: linear-gradient(
     105deg,
-    var(--color-raised) 0%,
-    #262a30 42%,
-    var(--color-raised) 78%
+    var(--color-line) 0%,
+    #454a52 42%,
+    var(--color-line) 78%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
@@ -188,8 +173,7 @@ label:has(input:disabled),
   }
 }
 
-/* iOS Safari zooms the page when a focused input is under 16px.
-   Touch devices get 16px; pointer devices keep the designed size. */
+/* iOS Safari zooms the page when a focused input is under 16px. */
 @media (pointer: coarse) {
   input,
   select,
@@ -198,10 +182,9 @@ label:has(input:disabled),
   }
 }
 
-/* This block is deliberately UNLAYERED. `@import "tailwindcss"` declares
-   `@layer theme, base, components, utilities`, and unlayered CSS beats every
-   layer regardless of specificity — which is what lets these rules override
-   utilities at print time. Do not wrap it in @layer. */
+/* Deliberately UNLAYERED — unlayered CSS beats every cascade layer, which is
+   what lets these rules override utilities at print time. Do not wrap in
+   @layer. `.desk` and `.paper` flatten the export chrome down to the sheet. */
 @media print {
   html,
   body,
@@ -229,8 +212,6 @@ label:has(input:disabled),
     -webkit-print-color-adjust: exact;
   }
 
-  /* The export screen is a dark desk holding a white page. At print time the
-     desk disappears and the page becomes the sheet. */
   .desk {
     background: white !important;
     padding: 0 !important;
