@@ -40,7 +40,7 @@ export function EmptyState({ onCreated }: Props) {
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col">
-      <div className="shrink-0 px-[26px] pt-2">
+      <div className="shrink-0 px-[26px] pt-10">
         <Wordmark />
       </div>
 

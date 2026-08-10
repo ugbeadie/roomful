@@ -141,7 +141,7 @@ export default function App() {
               </AnimatePresence>
             </div>
 
-            <div className="min-h-0 w-100 shrink-0 bg-surface">
+            <div className="min-h-0 w-84 shrink-0 bg-surface">
               <AnimatePresence mode="wait" initial={false}>
                 {item ? (
                   <motion.div

@@ -183,7 +183,7 @@ export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-[22px] pb-3.5 pt-0.5">
+      <div className="flex shrink-0 items-center justify-between gap-3">
         {onClose ? (
           <motion.button
             onClick={onClose}
@@ -194,9 +194,7 @@ export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
             ← {roomName}
           </motion.button>
         ) : (
-          <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
-            {roomName}
-          </span>
+          <span />
         )}
 
         <AnimatePresence>
@@ -236,9 +234,9 @@ export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
           disabled={busy}
           whileTap={{ scale: 0.995 }}
           transition={snap}
-          className={`relative block w-full overflow-hidden ${
-            isDesktop ? "mx-auto mt-5 w-[calc(100%-3.25rem)] rounded-xl" : ""
-          } ${busy ? "opacity-60" : ""}`}
+          className={`relative mx-auto mt-4 block w-[90%] overflow-hidden rounded-xl ${
+            busy ? "opacity-60" : ""
+          }`}
         >
           <div className="relative aspect-square w-full">
             <AnimatePresence initial={false}>
@@ -373,7 +371,7 @@ export function DetailPane({ item, roomName, onClose, onDeleted }: Props) {
             disabled={!dirty || !name.trim() || busy}
             whileTap={dirty && !busy ? { scale: 0.98 } : undefined}
             transition={snap}
-            className="h-[54px] flex-1 rounded-[14px] bg-accent text-base font-semibold text-white transition hover:bg-accent-hover disabled:bg-hairline disabled:text-faint"
+            className="px-3 py-2 flex-1 rounded-[14px] bg-accent text-base font-semibold text-white transition hover:bg-accent-hover disabled:bg-hairline disabled:text-faint"
           >
             Save
           </motion.button>
